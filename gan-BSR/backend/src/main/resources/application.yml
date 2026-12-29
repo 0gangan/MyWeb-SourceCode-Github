@@ -1,0 +1,40 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /coldher
+
+spring:
+  application:
+    name: coldher-backend
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 桌游只使用自己的 coldher 业务库；用户身份由独立 sys-server 提供
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:coldher}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:}
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 1
+      connection-timeout: 30000
+
+# 共享统一账号：JWT 无状态验签；用户目录走 sys-server
+sys:
+  server-url: ${SYS_SERVER_URL:http://sys-server:8084}
+  internal-key: ${SYS_INTERNAL_KEY:}
+  jwt:
+    secret: ${SYS_JWT_SECRET:}
+    ttl-seconds: 604800
+    cookie-name: gansys_token
+    cookie-secure: true
+    issuer: gansys
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+
+logging:
+  level:
+    com.gancoldher: info

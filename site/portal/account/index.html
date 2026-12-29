@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>账号中心 · Gan's Services</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+        --bg: #f7f7f5;
+        --text: #18181b;
+        --muted: #71717a;
+        --border: rgba(0, 0, 0, 0.075);
+        --blue: #2563eb;
+        --blue-dark: #1d4ed8;
+        --danger: #dc2626;
+        --ok: #15803d;
+    }
+    html, body { min-height: 100%; }
+    body {
+        min-height: 100vh;
+        background:
+            radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.055), transparent 30%),
+            radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.045), transparent 30%),
+            var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+    [hidden] { display: none !important; }
+
+    .back {
+        position: absolute;
+        top: 22px;
+        left: clamp(16px, 3vw, 28px);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 13px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.55);
+        color: var(--muted);
+        font-size: 13px;
+        backdrop-filter: blur(10px);
+        transition: color 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .back:hover { color: var(--blue); border-color: rgba(37, 99, 235, 0.3); background: rgba(37, 99, 235, 0.05); }
+
+    .page {
+        width: min(860px, 100%);
+        margin: 0 auto;
+        padding: 84px clamp(20px, 4vw, 34px) 70px;
+    }
+    .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 18px;
+        color: #a1a1aa;
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 2.5px;
+    }
+    .eyebrow::before { content: ""; width: 24px; height: 1px; background: #a1a1aa; }
+    h1 { font-size: clamp(38px, 6vw, 54px); line-height: 1.08; font-weight: 650; letter-spacing: -0.03em; margin-bottom: 12px; }
+    .sub { color: var(--muted); font-size: 14px; line-height: 1.8; max-width: 580px; }
+
+    .panel {
+        margin-top: 28px;
+        padding: 28px;
+        border-radius: 22px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.72);
+        box-shadow: 0 18px 50px rgba(24, 24, 27, 0.055);
+        backdrop-filter: blur(16px);
+    }
+    .auth-panel { max-width: 460px; margin-left: auto; margin-right: auto; }
+    .loading { color: var(--muted); font-size: 14px; text-align: center; padding: 24px 0; }
+
+    .tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 12px;
+        background: rgba(24, 24, 27, 0.055);
+        margin-bottom: 22px;
+    }
+    .tab {
+        padding: 9px 10px;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 14px;
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { background: #fff; color: var(--blue); font-weight: 600; box-shadow: 0 2px 8px rgba(24, 24, 27, 0.06); }
+
+    .form { display: flex; flex-direction: column; gap: 15px; }
+    .field-label { display: block; margin-bottom: 6px; color: #52525b; font-size: 13px; }
+    .input {
+        width: 100%;
+        height: 44px;
+        padding: 0 13px;
+        border-radius: 11px;
+        border: 1px solid #e4e4e7;
+        outline: none;
+        background: rgba(255, 255, 255, 0.9);
+        color: var(--text);
+        font-size: 14px;
+        transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input::placeholder { color: #a1a1aa; }
+    .input:focus { border-color: rgba(37, 99, 235, 0.55); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+    .hint { color: #a1a1aa; font-size: 12px; line-height: 1.7; margin-top: -6px; }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 42px;
+        padding: 9px 16px;
+        border-radius: 11px;
+        border: 1px solid transparent;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        transition: filter 0.15s, background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+    .btn-primary {
+        background: var(--blue);
+        color: #fff;
+        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.18);
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn-ghost {
+        border-color: var(--border);
+        background: rgba(255, 255, 255, 0.55);
+        color: var(--muted);
+    }
+    .btn-ghost:hover:not(:disabled) { color: var(--blue); border-color: rgba(37, 99, 235, 0.3); }
+    .btn-block { width: 100%; }
+    .btn-sm { min-height: 36px; padding: 7px 13px; font-size: 13px; }
+
+    .message { min-height: 20px; font-size: 13px; line-height: 1.6; }
+    .message.error { color: var(--danger); }
+    .message.ok { color: var(--ok); }
+    .message.info { color: var(--muted); }
+
+    .form-footer { margin-top: 18px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .link-btn { border: 0; background: none; padding: 0; color: var(--blue); cursor: pointer; }
+    .link-btn:hover { text-decoration: underline; }
+    .form-footer a { color: var(--blue); }
+    .form-footer a:hover { text-decoration: underline; }
+
+    .member-top { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+    .avatar {
+        width: 56px;
+        height: 56px;
+        flex: 0 0 56px;
+        display: grid;
+        place-items: center;
+        border-radius: 17px;
+        color: #fff;
+        background: linear-gradient(135deg, #2563eb, #60a5fa);
+        box-shadow: 0 10px 24px rgba(37, 99, 235, 0.2);
+        font-size: 24px;
+        font-weight: 650;
+    }
+    .member-hello { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+    .member-name { font-size: 24px; line-height: 1.2; font-weight: 650; overflow-wrap: anywhere; }
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        margin-top: 6px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: rgba(37, 99, 235, 0.08);
+        color: var(--blue);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+    }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+    .card { padding: 20px; border-radius: 16px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.65); }
+    .card h2 { font-size: 16px; font-weight: 650; margin-bottom: 6px; }
+    .card-desc { color: var(--muted); font-size: 12.5px; line-height: 1.65; margin-bottom: 15px; }
+    .card .form { gap: 12px; }
+    .card .message { min-height: 0; }
+    .form-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .sites { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--muted); font-size: 13px; }
+    .sites span { font-size: 12px; color: #a1a1aa; }
+    .sites a { color: var(--blue); }
+    .sites a:hover { text-decoration: underline; }
+
+    .logout-row { margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .logout-row .hint { margin: 0; max-width: 450px; }
+
+    .boot-error { text-align: center; }
+    .boot-error p { color: var(--danger); font-size: 13px; margin-bottom: 14px; }
+
+    @media (max-width: 700px) {
+        .page { padding-top: 76px; }
+        .panel { padding: 21px 18px; border-radius: 18px; }
+        .grid { grid-template-columns: 1fr; }
+        .card { padding: 18px; }
+    }
+</style>
+</head>
+<body>
+
+<a class="back" href="/">← 返回首页</a>
+
+<main class="page">
+    <header>
+        <div class="eyebrow">GANSYS ACCOUNT</div>
+        <h1>账号中心</h1>
+        <p class="sub">一个账号，通行直播、阿瓦隆与中国象棋。登录后会回到你刚才打开的页面。</p>
+    </header>
+
+    <section id="loading" class="panel loading" aria-live="polite">正在确认登录状态…</section>
+
+    <section id="guest" class="panel auth-panel" hidden>
+        <div class="tabs" role="tablist" aria-label="账号操作">
+            <button class="tab active" id="tab-login" type="button" role="tab" aria-selected="true" aria-controls="login-form">登录</button>
+            <button class="tab" id="tab-register" type="button" role="tab" aria-selected="false" aria-controls="register-form">注册</button>
+        </div>
+
+        <form id="login-form" class="form" novalidate>
+            <div>
+                <label class="field-label" for="login-username">用户名</label>
+                <input class="input" id="login-username" name="username" type="text" autocomplete="username" maxlength="32" placeholder="输入你的用户名" autofocus>
+            </div>
+            <div>
+                <label class="field-label" for="login-password">密码</label>
+                <input class="input" id="login-password" name="password" type="password" autocomplete="current-password" maxlength="64" placeholder="输入密码">
+            </div>
+            <p id="login-message" class="message error" role="alert" aria-live="polite"></p>
+            <button id="login-submit" class="btn btn-primary btn-block" type="submit">登录</button>
+            <p class="form-footer">
+                还没有账号？<button id="to-register" class="link-btn" type="button">用邀请码注册</button>
+            </p>
+        </form>
+
+        <form id="register-form" class="form" novalidate hidden>
+            <div>
+                <label class="field-label" for="register-username">用户名</label>
+                <input class="input" id="register-username" name="username" type="text" autocomplete="username" maxlength="32" placeholder="最长 32 字">
+            </div>
+            <div>
+                <label class="field-label" for="register-password">密码（6-64 位）</label>
+                <input class="input" id="register-password" name="password" type="password" autocomplete="new-password" maxlength="64" placeholder="至少 6 位">
+            </div>
+            <div>
+                <label class="field-label" for="register-confirm">确认密码</label>
+                <input class="input" id="register-confirm" name="confirmPassword" type="password" autocomplete="new-password" maxlength="64" placeholder="再输入一次密码">
+            </div>
+            <div>
+                <label class="field-label" for="register-invite">邀请码</label>
+                <input class="input" id="register-invite" name="inviteCode" type="text" autocomplete="off" placeholder="输入邀请码">
+            </div>
+            <p id="register-message" class="message error" role="alert" aria-live="polite"></p>
+            <button id="register-submit" class="btn btn-primary btn-block" type="submit">注册并登录</button>
+            <p class="form-footer">
+                已经有账号？<button id="to-login" class="link-btn" type="button">直接登录</button>
+            </p>
+        </form>
+    </section>
+
+    <section id="member" class="panel" hidden>
+        <div class="member-top">
+            <div class="avatar" id="member-avatar" aria-hidden="true">G</div>
+            <div>
+                <p class="member-hello">欢迎回来</p>
+                <h2 class="member-name" id="member-name"></h2>
+                <span class="badge">全站统一账号</span>
+            </div>
+        </div>
+
+        <div class="grid">
+            <section class="card">
+                <h2>用户名</h2>
+                <p class="card-desc">登录、直播评论和游戏内显示都用这个名字，最长 32 字。改名后其他设备可能需要重新登录。</p>
+                <form id="username-form" class="form" novalidate>
+                    <div>
+                        <label class="field-label" for="account-username">用户名</label>
+                        <input class="input" id="account-username" name="username" type="text" autocomplete="username" maxlength="32">
+                    </div>
+                    <p id="username-message" class="message" aria-live="polite"></p>
+                    <div class="form-actions">
+                        <button id="username-submit" class="btn btn-primary btn-sm" type="submit">保存用户名</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>修改密码</h2>
+                <p class="card-desc">先输入当前密码，再设置 6-64 位新密码。修改后当前设备保持登录；其他设备下次刷新登录态时需重新登录，已签发的登录态最长保留 7 天。</p>
+                <form id="password-form" class="form" novalidate>
+                    <div>
+                        <label class="field-label" for="account-current-password">当前密码</label>
+                        <input class="input" id="account-current-password" type="password" autocomplete="current-password" maxlength="64">
+                    </div>
+                    <div>
+                        <label class="field-label" for="account-new-password">新密码（6-64 位）</label>
+                        <input class="input" id="account-new-password" type="password" autocomplete="new-password" maxlength="64">
+                    </div>
+                    <div>
+                        <label class="field-label" for="account-confirm-password">确认新密码</label>
+                        <input class="input" id="account-confirm-password" type="password" autocomplete="new-password" maxlength="64">
+                    </div>
+                    <p id="password-message" class="message" aria-live="polite"></p>
+                    <div class="form-actions">
+                        <button id="password-submit" class="btn btn-primary btn-sm" type="submit">修改密码</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+
+        <div class="sites">
+            <span>前往</span>
+            <a href="/ganlive/">Gan Live →</a>
+            <a href="/avalon/">阿瓦隆 →</a>
+            <a href="/xiangqi/">中国象棋 →</a>
+            <a href="/games/">全部游戏 →</a>
+        </div>
+
+        <div class="logout-row">
+            <p class="hint">在公共设备上使用完，记得退出登录。</p>
+            <button id="logout-btn" class="btn btn-ghost btn-sm" type="button">退出登录</button>
+        </div>
+    </section>
+</main>
+
+<script>
+(function () {
+    'use strict';
+
+    const $ = (id) => document.getElementById(id);
+    const params = new URLSearchParams(window.location.search);
+
+    function safeNext(raw) {
+        if (typeof raw !== 'string' || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) {
+            return '/';
+        }
+        if (raw === '/account' || raw.startsWith('/account/') || raw.startsWith('/account?')) {
+            return '/';
+        }
+        return raw;
+    }
+
+    const nextPath = safeNext(params.get('next'));
+    let mode = params.get('mode') === 'register' ? 'register' : 'login';
+    let user = null;
+    let submitting = false;
+
+    function sys(path, options) {
+        const init = Object.assign({ method: 'GET', credentials: 'same-origin', headers: {} }, options || {});
+        if (init.body !== undefined) {
+            init.headers = Object.assign({}, init.headers, { 'Content-Type': 'application/json' });
+        }
+        return fetch('/api/sys' + path, init).then(async (res) => {
+            const text = await res.text();
+            let data = null;
+            if (text) {
+                try { data = JSON.parse(text); } catch (e) { data = text; }
+            }
+            if (!res.ok) {
+                const err = new Error((data && data.message) || ('请求失败（' + res.status + '）'));
+                err.status = res.status;
+                throw err;
+            }
+            return data;
+        }, () => {
+            throw new Error('网络异常，请检查连接后重试');
+        });
+    }
+
+    function setMessage(el, text, kind) {
+        el.textContent = text || '';
+        el.className = 'message' + (kind ? ' ' + kind : '');
+    }
+
+    function setLoading(show, text) {
+        $('loading').hidden = !show;
+        if (show) $('loading').textContent = text || '正在确认登录状态…';
+        if (show) {
+            $('guest').hidden = true;
+            $('member').hidden = true;
+        }
+    }
+
+    function updateMode(nextMode) {
+        mode = nextMode === 'register' ? 'register' : 'login';
+        const isRegister = mode === 'register';
+        $('tab-login').classList.toggle('active', !isRegister);
+        $('tab-register').classList.toggle('active', isRegister);
+        $('tab-login').setAttribute('aria-selected', String(!isRegister));
+        $('tab-register').setAttribute('aria-selected', String(isRegister));
+        $('login-form').hidden = isRegister;
+        $('register-form').hidden = !isRegister;
+
+        const p = new URLSearchParams(window.location.search);
+        if (isRegister) p.set('mode', 'register'); else p.delete('mode');
+        const q = p.toString();
+        window.history.replaceState(null, '', window.location.pathname + (q ? '?' + q : '') + window.location.hash);
+
+        const input = $(isRegister ? 'register-username' : 'login-username');
+        if (input) input.focus();
+    }
+
+    function showGuest(kind, text) {
+        $('loading').hidden = true;
+        $('member').hidden = true;
+        $('guest').hidden = false;
+        updateMode(mode);
+        setMessage($(mode === 'register' ? 'register-message' : 'login-message'), text || '', kind || 'error');
+        if (kind === 'error' && text) {
+            // 登录态探测失败的提示显示在登录表单
+            setMessage($('login-message'), text, 'error');
+        }
+    }
+
+    function showMember() {
+        $('loading').hidden = true;
+        $('guest').hidden = true;
+        $('member').hidden = false;
+        $('member-name').textContent = user.username;
+        $('member-avatar').textContent = (user.username || 'G').trim().slice(0, 1).toUpperCase();
+        $('account-username').value = user.username;
+        document.title = user.username + ' · 账号中心';
+    }
+
+    function setButtonBusy(id, busy, label) {
+        const btn = $(id);
+        btn.disabled = busy;
+        btn.textContent = busy ? '提交中…' : label;
+    }
+
+    $('tab-login').addEventListener('click', () => updateMode('login'));
+    $('tab-register').addEventListener('click', () => updateMode('register'));
+    $('to-register').addEventListener('click', () => updateMode('register'));
+    $('to-login').addEventListener('click', () => updateMode('login'));
+
+    $('login-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (submitting) return;
+        const message = $('login-message');
+        setMessage(message, '', '');
+        const username = $('login-username').value.trim();
+        const password = $('login-password').value;
+        if (!username || !password) {
+            setMessage(message, '请输入用户名和密码', 'error');
+            return;
+        }
+        submitting = true;
+        setButtonBusy('login-submit', true, '登录');
+        try {
+            user = await sys('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+            window.location.assign(nextPath);
+        } catch (e) {
+            setMessage(message, e.message || '登录失败', 'error');
+            submitting = false;
+            setButtonBusy('login-submit', false, '登录');
+        }
+    });
+
+    $('register-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (submitting) return;
+        const message = $('register-message');
+        setMessage(message, '', '');
+        const username = $('register-username').value.trim();
+        const password = $('register-password').value;
+        const confirm = $('register-confirm').value;
+        const inviteCode = $('register-invite').value.trim();
+        if (!username || !password || !confirm || !inviteCode) {
+            setMessage(message, '请把注册信息填完整', 'error');
+            return;
+        }
+        if (password.length < 6) {
+            setMessage(message, '密码至少 6 位', 'error');
+            return;
+        }
+        if (password !== confirm) {
+            setMessage(message, '两次输入的密码不一致', 'error');
+            return;
+        }
+        submitting = true;
+        setButtonBusy('register-submit', true, '注册并登录');
+        try {
+            await sys('/auth/register', {
+                method: 'POST',
+                body: JSON.stringify({ username, password, inviteCode })
+            });
+            const credentials = JSON.stringify({ username, password });
+            user = await sys('/auth/login', { method: 'POST', body: credentials });
+            window.location.assign(nextPath);
+        } catch (e) {
+            setMessage(message, e.message || '注册失败', 'error');
+            submitting = false;
+            setButtonBusy('register-submit', false, '注册并登录');
+        }
+    });
+
+    $('username-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (submitting) return;
+        const message = $('username-message');
+        setMessage(message, '', '');
+        const name = $('account-username').value.trim();
+        if (!name) {
+            setMessage(message, '用户名不能为空', 'error');
+            return;
+        }
+        if (name === user.username) {
+            setMessage(message, '用户名没有变化', 'info');
+            return;
+        }
+        submitting = true;
+        const btn = $('username-submit');
+        btn.disabled = true;
+        try {
+            const updated = await sys('/auth/me', { method: 'PATCH', body: JSON.stringify({ username: name }) });
+            user = updated;
+            showMember();
+            setMessage(message, '用户名已更新', 'ok');
+        } catch (e) {
+            setMessage(message, e.message || '修改失败', 'error');
+        } finally {
+            submitting = false;
+            btn.disabled = false;
+        }
+    });
+
+    $('password-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (submitting) return;
+        const message = $('password-message');
+        setMessage(message, '', '');
+        const currentPassword = $('account-current-password').value;
+        const newPassword = $('account-new-password').value;
+        const confirmPassword = $('account-confirm-password').value;
+        if (!currentPassword) {
+            setMessage(message, '请输入当前密码', 'error');
+            return;
+        }
+        if (newPassword.length < 6) {
+            setMessage(message, '新密码至少 6 位', 'error');
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            setMessage(message, '两次输入的新密码不一致', 'error');
+            return;
+        }
+        submitting = true;
+        const btn = $('password-submit');
+        btn.disabled = true;
+        btn.textContent = '提交中…';
+        try {
+            await sys('/auth/password', {
+                method: 'POST',
+                body: JSON.stringify({ currentPassword, newPassword })
+            });
+            $('account-current-password').value = '';
+            $('account-new-password').value = '';
+            $('account-confirm-password').value = '';
+            setMessage(message, '密码已修改，当前设备已保持登录；其他设备下次刷新登录态时需重新登录。', 'ok');
+        } catch (e) {
+            setMessage(message, e.message || '修改失败', 'error');
+        } finally {
+            submitting = false;
+            btn.disabled = false;
+            btn.textContent = '修改密码';
+        }
+    });
+
+    $('logout-btn').addEventListener('click', async () => {
+        if (submitting) return;
+        submitting = true;
+        $('logout-btn').disabled = true;
+        try {
+            await sys('/auth/logout', { method: 'POST' });
+        } catch (e) {
+            // 网络失败也清除页面内的登录态；cookie 是否清掉以服务端为准
+        }
+        user = null;
+        submitting = false;
+        $('logout-btn').disabled = false;
+        $('login-password').value = '';
+        mode = 'login';
+        showGuest('info', '已退出登录');
+        setMessage($('login-message'), '已退出登录', 'info');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    (async function boot() {
+        try {
+            user = await sys('/auth/me');
+            showMember();
+        } catch (e) {
+            if (e.status === 401) {
+                showGuest('info', '');
+            } else {
+                showGuest('error', '账号服务暂时不可用，请稍后重试');
+                setMessage($(mode === 'register' ? 'register-message' : 'login-message'), '账号服务暂时不可用，请稍后重试', 'error');
+            }
+        }
+    })();
+})();
+</script>
+<script src="/visit.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: xiangqi-backend
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 中国象棋使用独立数据库 xiangqi；用户身份由独立 sys-server（gansys）提供
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:xiangqi}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+# 共享 sys 用户系统：JWT 无状态验签，用户目录走独立 sys-server
+sys:
+  server-url: ${SYS_SERVER_URL:http://sys-server:8084}
+  internal-key: ${SYS_INTERNAL_KEY:}
+  jwt:
+    secret: ${SYS_JWT_SECRET:}
+    ttl-seconds: 604800
+    cookie-name: gansys_token
+    cookie-secure: true
+    issuer: gansys
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+
+logging:
+  level:
+    com.ganxiangqi: info
+
+# AI 棋手。默认走确定性本地棋力引擎；配置 API Key 后由 LangChain4j 调用 OpenAI 兼容模型。
+# 没有密钥也能对弈，绝不会把密钥返回给前端或写进日志。
+xiangqi:
+  ai:
+    llm-enabled: ${XIANGQI_AI_LLM_ENABLED:true}
+    api-key: ${XIANGQI_AI_API_KEY:${DEEPSEEK_API_KEY:}}
+    base-url: ${XIANGQI_AI_BASE_URL:https://api.deepseek.com/v1}
+    model: ${XIANGQI_AI_MODEL:deepseek-chat}
+    timeout-seconds: ${XIANGQI_AI_TIMEOUT_SECONDS:25}
+    max-retries: ${XIANGQI_AI_MAX_RETRIES:0}
+    temperature: ${XIANGQI_AI_TEMPERATURE:0.2}
+    min-think-millis: ${XIANGQI_AI_MIN_THINK_MILLIS:350}
+    recover-interval-ms: ${XIANGQI_AI_RECOVER_INTERVAL_MS:3000}

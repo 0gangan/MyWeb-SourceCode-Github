@@ -1,0 +1,30 @@
+# 本地环境与密钥（绝不提交）
+.env
+.env.*
+!.env.example
+local-secrets.yml
+application-local.yml
+*.local
+*.pem
+*.key
+*.p12
+*.jks
+*.pfx
+
+# 依赖与构建产物
+node_modules/
+dist/
+target/
+build/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# 日志与临时文件
+*.log
+*.tmp
+.e2e/

@@ -1,0 +1,52 @@
+# ganlive 后端配置
+server:
+  port: 8082
+  servlet:
+    session:
+      cookie:
+        # 登录态是 HttpOnly cookie（JS 读不到）；同源 API，SameSite=Lax 足够
+        http-only: true
+        same-site: lax
+
+spring:
+  application:
+    name: ganlive-api
+  datasource:
+    # MYSQL_* 等由环境变量提供（不要提交真实密钥）
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:ganlive}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      # 内存吃紧，连接池开小一点就够（自用、无并发压力）
+      maximum-pool-size: 5
+      minimum-idle: 1
+  flyway:
+    # 启动时自动跑 db/migration 下的 SQL，schema 变化走 migration 文件
+    enabled: true
+    locations: classpath:db/migration
+
+logging:
+  level:
+    com.ganlive: debug
+
+# 共享 sys 用户系统：JWT 无状态验签，用户目录走独立 sys-server
+# JWT secret 与内部目录 key 由环境变量注入，不要写死在仓库里
+sys:
+  server-url: ${SYS_SERVER_URL:http://sys-server:8084}
+  internal-key: ${SYS_INTERNAL_KEY:}
+  jwt:
+    secret: ${SYS_JWT_SECRET:}
+    ttl-seconds: 604800
+    cookie-name: gansys_token
+    cookie-secure: true
+
+ganlive:
+  # 前端 /api/config 用：OBS 的 RTMP server = rtmp://<public-host>/<rtmp-app>
+  rtmp-app: ${RTMP_APP:}
+  public-host: ${PUBLIC_HOST:}
+
+mybatis-plus:
+  configuration:
+    # 下划线列 -> 驼峰属性（password_hash -> passwordHash 等）
+    map-underscore-to-camel-case: true

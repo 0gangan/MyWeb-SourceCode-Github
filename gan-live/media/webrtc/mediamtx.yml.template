@@ -1,0 +1,20 @@
+logLevel: info
+
+rtsp: true
+rtmp: false
+hls: false
+srt: false
+
+webrtc: true
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+webrtcAdditionalHosts:
+  - ${PUBLIC_HOST}
+
+paths:
+  # 旧的单路 path：保留，兼容当前线上 LiveWeb 的 /stream/whep
+  stream:
+    source: publisher
+  # 多房间：任意房间 slug 都可以作为 path，由 nginx-rtmp 的 exec_push 推上来
+  all_others:
+    source: publisher

@@ -1,0 +1,14 @@
+# 依赖与构建产物
+node_modules/
+dist/
+target/
+
+# 本地环境（密钥、RTMP_APP、数据库密码等，绝不提交）
+.env
+*.local
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store

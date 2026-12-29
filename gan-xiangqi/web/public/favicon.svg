@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="g" cx="32%" cy="26%" r="80%">
+      <stop offset="0" stop-color="#fffaf0"/>
+      <stop offset="0.58" stop-color="#f4e1bb"/>
+      <stop offset="1" stop-color="#d8b175"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="29" fill="url(#g)" stroke="#6f4723" stroke-width="3"/>
+  <circle cx="32" cy="32" r="23" fill="none" stroke="#b42318" stroke-width="1.6" opacity=".55"/>
+  <text x="32" y="43" text-anchor="middle" font-family="KaiTi,STKaiti,serif" font-size="34" font-weight="700" fill="#b42318">象</text>
+</svg>

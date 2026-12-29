@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live WebRTC</title>
+  <style>
+    :root { color-scheme: dark; font-family: Georgia, "Noto Serif SC", serif; background: #102a2a; color: #edf3ef; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(circle at 15% 10%, #24634c 0, transparent 38%), #102a2a; }
+    main { width: min(100%, 1080px); padding: 24px; box-sizing: border-box; }
+    h1 { margin: 0 0 16px; font-size: 24px; font-weight: 600; }
+    video { display: block; width: 100%; background: #071313; aspect-ratio: 16 / 9; }
+    p { color: #b9cebf; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>低延迟直播</h1>
+    <video id="player" controls autoplay playsinline muted></video>
+    <p id="status">正在建立 WebRTC 连接...</p>
+  </main>
+  <script defer src="https://cdn.jsdelivr.net/gh/bluenviron/mediamtx@v1.12.3/internal/servers/webrtc/reader.js"></script>
+  <script>
+    const player = document.getElementById('player');
+    const status = document.getElementById('status');
+    let reader;
+
+    window.addEventListener('load', () => {
+      reader = new MediaMTXWebRTCReader({
+        url: new URL('/stream/whep', window.location.href).toString(),
+        onError: (error) => {
+          status.textContent = `无法连接：${error}`;
+        },
+        onTrack: (event) => {
+          player.srcObject = event.streams[0];
+          player.muted = false;
+          status.textContent = '直播中';
+        }
+      });
+    });
+
+    window.addEventListener('beforeunload', () => reader?.close());
+  </script>
+</body>
+</html>

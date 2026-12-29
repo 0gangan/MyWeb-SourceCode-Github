@@ -1,0 +1,44 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: awl-backend
+  config:
+    import: optional:classpath:local-secrets.yml
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:avalon}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    # 密码由 local-secrets.yml 提供（见 spring.config.import），
+    # 此处不定义 password，避免 application.yml 的高优先级覆盖导入文件的值。
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+# 共享 sys 用户系统：JWT 无状态验签，用户目录走独立 sys-server
+sys:
+  server-url: ${SYS_SERVER_URL:http://sys-server:8084}
+  internal-key: ${SYS_INTERNAL_KEY:}
+  jwt:
+    secret: ${SYS_JWT_SECRET:}
+    ttl-seconds: 604800
+    cookie-name: gansys_token
+    cookie-secure: true
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  mapper-locations: classpath*:/mapper/**/*.xml
+
+logging:
+  level:
+    com.awalong: debug

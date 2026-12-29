@@ -1,0 +1,76 @@
+# 单路直播必须用单 worker：nginx-rtmp 在多 worker 下若不启用 rtmp_auto_push，
+# publisher 与 player 会随机落到不同 worker，导致 player 报 stream not found 而拉流失败。
+worker_processes 1;
+
+events {
+    worker_connections 1024;
+}
+
+rtmp {
+    server {
+        listen 1935;
+        chunk_size 4096;
+
+        application ${RTMP_APP} {
+            live on;
+            record off;
+
+            # M4 推流鉴权：开始推流前 nginx-rtmp 先 POST 到 ganlive-api（同 compose 网络）
+            # 非 2xx 会直接拒绝推流：stream_key 不对 / 房间不存在 / 超过 5 路并发
+            on_publish http://ganlive-api:8082/internal/rtmp/on_publish;
+            on_publish_done http://ganlive-api:8082/internal/rtmp/on_publish_done;
+
+            # HLS 已停用：播放只走 WebRTC WHEP；旧配置 hls_cleanup off 会让 ts/m3u8 永不删除
+            # （2026-12-25 已清空 ganlive_hls-data 和旧 livedemo_hls-data）
+            hls off;
+
+            # 多路直播：每来一路推流就起一个 relay-push.sh（内部 exec ffmpeg）
+            # M4 起 $name = <slug>__<stream_key>；脚本拆出 slug 作为 mediamtx path
+            # -c:v copy 视频直通不转码（保高清）；只把 AAC 音频转成 WebRTC 需要的 Opus
+            # 推流结束 nginx-rtmp 会自动杀掉子进程
+            # 注意：exec 子进程不继承容器 env，所以要把 ${RTMP_APP} 作为参数传进去
+            exec_push /usr/local/bin/relay-push.sh ${RTMP_APP} $name;
+        }
+
+        application video {
+            live on;
+            record off;
+
+            # 这个 app 本身没有使用，HLS 同样停用
+            hls off;
+        }
+    }
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    sendfile on;
+
+    server {
+        listen 8080;
+        server_name _;
+        charset utf-8;
+
+        location = /healthz {
+            access_log off;
+            return 200 "ok\n";
+        }
+
+        location /hls/ {
+            alias /var/www/hls/;
+            add_header Cache-Control "no-store, no-cache, must-revalidate, max-age=0" always;
+            add_header Pragma "no-cache" always;
+            add_header Expires "0" always;
+            add_header Access-Control-Allow-Origin "*" always;
+        }
+
+        # 注意：/stream/whep 由主 nginx 直接代理到 mediamtx(8889)，这里不再重复
+        # （旧版这段 proxy_pass 会让 nginx 启动时解析 webrtc-relay，容器还没起来就挂）
+
+        # 媒体镜像不再托管前端（前端在 web/，由主 nginx 的 /ganlive/ 提供）
+        location / {
+            return 404;
+        }
+    }
+}

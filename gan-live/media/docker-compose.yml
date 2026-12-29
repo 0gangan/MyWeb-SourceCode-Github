@@ -1,0 +1,55 @@
+name: ganlive
+
+services:
+  live-relay:
+    build: .
+    container_name: live-relay
+    env_file:
+      - .env
+    # M4：on_publish / on_publish_done 回调要用服务名 ganlive-api，先起它再起 live-relay
+    depends_on:
+      - ganlive-api
+    ports:
+      - "${RTMP_PORT:-1935}:1935"
+      - "${HTTP_PORT:-8080}:8080"
+    volumes:
+      - hls-data:/var/www/hls
+    restart: unless-stopped
+
+  webrtc-relay:
+    build: ./webrtc
+    container_name: webrtc-relay
+    env_file:
+      - .env
+    depends_on:
+      - live-relay
+    ports:
+      - "${WEBRTC_UDP_PORT:-8189}:8189/udp"
+      - "127.0.0.1:8889:8889/tcp"
+    restart: unless-stopped
+
+  # 应用后端（Spring Boot）：与媒体同在一个 compose 网络，后续 RTMP 回调可以用服务名 ganlive-api 访问
+  # 镜像只 COPY 本地 mvn package 的 jar（见 api/Dockerfile），服务器不构建源码
+  ganlive-api:
+    build: ../api
+    container_name: ganlive-api
+    env_file:
+      - ../api/.env
+    environment:
+      # 让 LocalDateTime.now() 用北京时间（否则容器默认 UTC，前端看到的时间会差 8 小时）
+      TZ: Asia/Shanghai
+# 通过外部 gansys_net 访问独立 sys-server 的用户目录（JWT 验签本身不依赖网络）
+    networks:
+      - default
+      - gansys_net
+    ports:
+      - "127.0.0.1:8082:8082"
+    restart: unless-stopped
+
+volumes:
+  hls-data:
+
+networks:
+  gansys_net:
+    external: true
+    name: gansys_net

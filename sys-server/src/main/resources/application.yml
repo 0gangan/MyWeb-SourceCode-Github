@@ -1,0 +1,39 @@
+# gansys 独立用户与认证服务
+server:
+  port: 8084
+  error:
+    include-message: never
+
+spring:
+  application:
+    name: sys-server
+  datasource:
+    # MYSQL_* 等由环境变量提供（不要提交真实密钥）
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:gansys}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 1
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+# sys-core（JWT 与目录客户端）和 sys-server 共用
+sys:
+  server-url: ${SYS_SERVER_URL:http://127.0.0.1:8084}
+  internal-key: ${SYS_INTERNAL_KEY:}
+  # 邀请码的开机兜底值；gansys.app_settings.invite_code 优先（迁移自 ganlive.app_settings）
+  invite-code: ${SYS_INVITE_CODE:}
+  jwt:
+    secret: ${SYS_JWT_SECRET:}
+    ttl-seconds: 604800
+    cookie-name: gansys_token
+    cookie-secure: ${SYS_COOKIE_SECURE:true}
+    issuer: gansys
+
+logging:
+  level:
+    root: INFO
+    com.gansys: INFO
