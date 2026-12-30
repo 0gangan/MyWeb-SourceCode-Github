@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { PlayerVO, RoleKey, VisiblePlayer, FactionKey } from '../types';
 import { getRoleImage, ROLE_NAME, roleFaction } from '../utils/roles';
-import { Icon } from './Ui';
 
 const CARD_BACK = '/roles/牌背.png';
 
@@ -42,14 +41,14 @@ const PHASE_LABEL: Record<string, string> = {
   FINISHED: '对局结束',
 };
 
-const PHASE_HINT: Record<string, string> = {
-  WAITING: '静候烛火点亮',
-  NIGHT: '闭眼，或辨认彼此',
-  PROPOSE: '队长组建远征队',
-  TEAM_VOTE: '圆桌表决名单',
-  QUEST: '队员秘密执行任务',
-  ASSASSIN: '刺客寻找梅林',
-  FINISHED: '胜负已写入史册',
+// 各人数下每轮需要的队员数（下标 0=5人 … 5=10人；每行 5 轮）
+const TEAM_SIZE: Record<number, number[]> = {
+  5: [2, 3, 2, 3, 3],
+  6: [2, 3, 4, 3, 4],
+  7: [2, 3, 3, 4, 4],
+  8: [3, 4, 4, 5, 5],
+  9: [3, 4, 4, 5, 5],
+  10: [3, 4, 4, 5, 5],
 };
 
 export default function GameTable({
@@ -65,11 +64,12 @@ export default function GameTable({
 }: GameTableProps) {
   const n = players.length;
   const isMobile = useIsMobile();
+  const teamSizes = TEAM_SIZE[n] ?? [];
   const cx = 50;
   const cy = 50;
   // 移动端收窄环绕半径，避免卡牌溢出屏幕
-  const rx = isMobile ? 35 : 39;
-  const ry = isMobile ? 32.5 : 35.5;
+  const rx = isMobile ? 34 : 40;
+  const ry = isMobile ? 32 : 38;
 
   const visibleMap = new Map<number, VisiblePlayer>(
     visiblePlayers.map((v) => [v.userId, v]),
@@ -107,39 +107,70 @@ export default function GameTable({
     return { image: CARD_BACK, faction: null, kind: 'hidden' };
   };
 
-  const slots: (boolean | null)[] = Array.from(
-    { length: Math.max(5, questResults.length) },
-    (_, i) => questResults[i] ?? null,
-  );
-
   return (
-    <div className={`av-table${isMobile ? ' is-mobile' : ''}`}>
-      <div className="av-table-aura" aria-hidden="true" />
-      <div className="av-table-orbit" aria-hidden="true" />
-      <div className="av-table-orbit is-inner" aria-hidden="true" />
+    <div className="relative h-full w-full">
+      {/* 右上角：各轮次所需人数表 */}
+      {teamSizes.length > 0 && (
+        <div className="absolute right-2 top-2 z-10 rounded-lg border border-night-600 bg-night-800/90 px-2 py-1.5">
+          <div className="mb-1 text-center text-[10px] tracking-wider text-gray-400">
+            各轮人数
+          </div>
+          <table className="text-center text-[10px]">
+            <thead>
+              <tr className="text-gray-400">
+                <th className="px-1.5 font-normal">轮次</th>
+                {teamSizes.map((_, i) => (
+                  <th key={i} className="px-1.5 font-normal">{i + 1}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="text-gold-400">
+                <td className="px-1.5 text-gray-400">人数</td>
+                {teamSizes.map((sz, i) => (
+                  <td
+                    key={i}
+                    className={`px-1.5 font-semibold ${i === roundNo - 1 ? 'text-gold-400' : 'text-gray-300'}`}
+                  >
+                    {sz}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {/* 中央任务区 */}
-      <div className="av-table-center">
-        <div className="av-table-orb">
-          <span className="av-orb-kicker">ROUND {roundNo}</span>
-          <span className="av-orb-sigil" aria-hidden="true">
-            <Icon name="sword" size={19} />
-          </span>
-          <div className="av-orb-phase">{PHASE_LABEL[phase] ?? phase}</div>
-          <p className="av-orb-hint">{PHASE_HINT[phase] ?? '圆桌正在等待下一次抉择'}</p>
-          <div className="av-orb-track" aria-label={`任务进度：第 ${roundNo} 轮`}>
-            {slots.map((r, i) => (
-              <span
-                key={i}
-                className={`av-orb-step${r === null ? ' is-pending' : r ? ' is-success' : ' is-fail'}${
-                  i === roundNo - 1 ? ' is-current' : ''
-                }`}
-                title={r === null ? `第 ${i + 1} 轮 · 尚未执行` : `第 ${i + 1} 轮 · ${r ? '成功' : '失败'}`}
-              >
-                {r === null ? i + 1 : <Icon name={r ? 'check' : 'x'} size={12} />}
-              </span>
-            ))}
-          </div>
+      <div
+        className="absolute inset-0 m-auto flex flex-col items-center justify-center gap-2 rounded-full border border-night-600"
+        style={{
+          width: 'min(240px, 60%)',
+          height: 'min(240px, 60%)',
+          background: 'radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.98), rgba(239, 246, 255, 0.94) 70%)',
+          boxShadow: 'inset 0 0 60px rgba(37, 99, 235, 0.08), 0 16px 40px rgba(15, 23, 42, 0.08)',
+        }}
+      >
+        <div className="text-[11px] tracking-widest text-gray-400">
+          第 {roundNo} 轮
+        </div>
+        <div className="text-lg font-bold text-gold-400">
+          {PHASE_LABEL[phase] ?? phase}
+        </div>
+        <div className="flex gap-1.5">
+          {questResults.map((r, i) => (
+            <span
+              key={i}
+              className={`flex h-7 w-7 items-center justify-center rounded-full border text-xs font-bold
+                ${r === null
+                  ? 'border-night-600 bg-night-700 text-gray-500'
+                  : r
+                    ? 'border-emerald-400 bg-emerald-400 text-emerald-950'
+                    : 'border-red-400 bg-red-400 text-red-950'}`}
+            >
+              {r === null ? i + 1 : r ? '✓' : '✗'}
+            </span>
+          ))}
         </div>
       </div>
 
@@ -153,49 +184,52 @@ export default function GameTable({
         const inTeam = currentTeam.includes(p.seat);
         const card = getCard(p);
 
-        const frameClass =
+        // 卡牌边框：自己金色、识别的他人按阵营绿/红、牌背无边框
+        const borderCls =
           card.kind === 'self'
-            ? 'is-self'
+            ? 'border-gold-500 shadow-[0_0_14px_rgba(37,99,235,.32)]'
             : card.faction === 'GOOD'
-              ? 'is-good'
+              ? 'border-emerald-400 shadow-[0_0_14px_rgba(16,185,129,.28)]'
               : card.faction === 'EVIL'
-                ? 'is-evil'
-                : 'is-hidden';
+                ? 'border-red-400 shadow-[0_0_14px_rgba(225,29,72,.25)]'
+                : 'border-transparent';
 
         return (
           <div
             key={p.seat}
-            className={`av-table-seat${isSelf ? ' is-self' : ''}`}
+            className="absolute flex w-[72px] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 lg:w-[100px] lg:gap-1"
             style={{ left: `${x}%`, top: `${y}%` }}
           >
-            <div className={`av-table-card ${frameClass}${inTeam ? ' is-team' : ''}`}>
+            {isSelf && (
+              <span className="-mb-0.5 z-10 rounded-full bg-gold-500 px-1.5 py-0.5 text-[9px] font-bold leading-3 text-white lg:px-2 lg:text-[10px]">
+                我
+              </span>
+            )}
+            <div
+              className={`relative w-14 overflow-hidden rounded-md border-2 lg:w-20 ${borderCls} ${inTeam ? 'ring-2 ring-emerald-400' : ''}`}
+            >
               <img
                 src={card.image}
                 alt={card.roleName ?? p.nickname}
-                className="select-none"
+                className="w-full select-none"
                 draggable={false}
               />
               {isLeader && (
-                <span className="av-table-ribbon">
-                  <Icon name="crown" size={10} />
+                <span className="absolute -right-1 -top-1 rounded bg-gold-500 px-1 py-0.5 text-[9px] font-bold leading-3 text-white">
                   队长
                 </span>
               )}
-              {isSelf && <span className="av-table-self">你</span>}
-              {inTeam && (
-                <span className="av-table-team" title="当前队员">
-                  <Icon name="check" size={11} />
-                </span>
-              )}
             </div>
-            <div className="av-table-name">{p.nickname}</div>
+            <div className={`max-w-[72px] truncate text-[10px] lg:max-w-[100px] lg:text-xs ${isSelf ? 'text-gold-400' : 'text-gray-200'}`}>
+              {p.nickname}
+            </div>
             {card.roleName && (
               <div
-                className={`av-table-role${
+                className={`max-w-[72px] truncate text-[9px] lg:max-w-[100px] lg:text-[11px] ${
                   card.faction === 'GOOD'
-                    ? ' is-good'
+                    ? 'text-emerald-600'
                     : card.faction === 'EVIL'
-                      ? ' is-evil'
+                      ? 'text-rose-600'
                       : ''
                 }`}
               >

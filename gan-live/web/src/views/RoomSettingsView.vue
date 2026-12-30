@@ -268,6 +268,7 @@ async function removeRoom() {
 .settings-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
 .settings-head h1 { margin: 0 0 8px; font-size: clamp(24px, 3vw, 30px); line-height: 1.25; font-weight: 650; }
 .settings-head p { margin-bottom: 0; font-size: 13.5px; }
+.settings-head .muted { color: #000; }
 
 .settings-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
 .settings-grid h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; font-weight: 600; }

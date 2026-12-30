@@ -1,18 +1,23 @@
 package com.gansys.server.auth;
 
 import com.gansys.auth.SysUserView;
+import com.gansys.server.user.AvatarImages;
 import com.gansys.server.user.UserRow;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
 
@@ -68,6 +73,21 @@ public class AuthController {
         UserRow updated = authService.changePassword(current, req.getCurrentPassword(), req.getNewPassword());
         authService.writeCookie(response, updated);
         return Map.of("ok", true);
+    }
+
+    /** 更换头像：接收图片文件，校验后直接以二进制存入 gansys.users.avatar，不经过 OSS。 */
+    @PostMapping(value = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public SysUserView updateAvatar(@RequestParam("file") MultipartFile file, HttpServletRequest request) {
+        UserRow current = authService.requireUser(request);
+        byte[] avatar = AvatarImages.read(file);
+        return authService.changeAvatar(current, avatar).toView();
+    }
+
+    /** 恢复默认头像（蓝底首字母）：清空数据库中的头像二进制。 */
+    @DeleteMapping("/avatar")
+    public SysUserView resetAvatar(HttpServletRequest request) {
+        UserRow current = authService.requireUser(request);
+        return authService.resetAvatar(current).toView();
     }
 
     @PostMapping("/logout")

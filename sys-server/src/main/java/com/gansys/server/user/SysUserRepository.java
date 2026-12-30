@@ -20,13 +20,18 @@ import java.util.Optional;
 @Repository
 public class SysUserRepository {
 
-    private static final String COLUMNS = "id, username, password_hash, avatar, role, created_at";
+    /** 列表/登录查询只取头像元数据，不加载二进制本身。 */
+    private static final String COLUMNS = "id, username, password_hash, "
+            + "(avatar IS NOT NULL) AS has_avatar, "
+            + "COALESCE(CAST(UNIX_TIMESTAMP(avatar_updated_at) * 1000 AS UNSIGNED), 0) AS avatar_version, "
+            + "role, created_at";
 
     private static final RowMapper<UserRow> ROW_MAPPER = (rs, rowNum) -> new UserRow(
             rs.getLong("id"),
             rs.getString("username"),
             rs.getString("password_hash"),
-            rs.getString("avatar"),
+            rs.getBoolean("has_avatar"),
+            rs.getLong("avatar_version"),
             rs.getString("role"),
             rs.getTimestamp("created_at").toLocalDateTime());
 
@@ -57,16 +62,15 @@ public class SysUserRepository {
         return count != null && count > 0;
     }
 
-    public UserRow insert(String username, String passwordHash, String avatar, String role) {
+    public UserRow insert(String username, String passwordHash, String role) {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbc.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(
-                    "INSERT INTO users (username, password_hash, avatar, role) VALUES (?, ?, ?, ?)",
+                    "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, username);
             ps.setString(2, passwordHash);
-            ps.setString(3, avatar);
-            ps.setString(4, role);
+            ps.setString(3, role);
             return ps;
         }, keyHolder);
         Number key = keyHolder.getKey();
@@ -82,6 +86,20 @@ public class SysUserRepository {
 
     public void updatePasswordHash(long id, String passwordHash) {
         jdbc.update("UPDATE users SET password_hash = ? WHERE id = ?", passwordHash, id);
+    }
+
+    public Optional<byte[]> findAvatar(long id) {
+        return jdbc.query("SELECT avatar FROM users WHERE id = ?", (rs, rowNum) -> rs.getBytes("avatar"), id)
+                .stream().filter(Objects::nonNull).findFirst();
+    }
+
+    public void updateAvatar(long id, byte[] avatar) {
+        jdbc.update("UPDATE users SET avatar = ?, avatar_updated_at = CURRENT_TIMESTAMP(3) WHERE id = ?",
+                avatar, id);
+    }
+
+    public void clearAvatar(long id) {
+        jdbc.update("UPDATE users SET avatar = NULL, avatar_updated_at = NULL WHERE id = ?", id);
     }
 
     public List<UserRow> findByIds(Collection<Long> ids) {

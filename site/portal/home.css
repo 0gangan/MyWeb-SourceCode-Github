@@ -1,0 +1,789 @@
+/* =========================================================
+   Gan · Services — 首页
+   ========================================================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* 主标题字体：本地打包，离线打开也能正常显示 */
+@font-face {
+  font-family: "Playfair Display";
+  src: url("./assets/playfair-display-700-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --bg: #000000;
+  --ink: #ffffff;
+  --ink-soft: rgba(255, 255, 255, 0.78);
+  --ink-muted: rgba(255, 255, 255, 0.7);
+  --glass-shadow:
+    0 0 10px rgba(0, 0, 0, 0.34),
+    0 0 28px 3px rgba(0, 0, 0, 0.22);
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+}
+
+body {
+  position: relative;
+  min-height: 100vh;
+  overflow-x: hidden;
+  color: var(--ink);
+  background: #000000 url("./assets/gan-bg.png") center / cover no-repeat;
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Microsoft YaHei",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* 花瓣画布：在玻璃之后 */
+#petals {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* =========================================================
+   主体布局
+   ========================================================= */
+
+.page {
+  position: relative;
+  z-index: 2;
+  zoom: 1.1;                         /* 除背景外，页面上的组件整体放大 1.1 倍 */
+  width: min(920px, calc(100% - 48px / 1.1));
+  min-height: calc(100vh / 1.1);     /* 反向补偿 zoom，避免放大后页面凭空出现纵向滚动条 */
+  margin: 0 auto;
+  padding: clamp(48px, 6.5vh, 76px) 0 clamp(34px, 4.5vh, 54px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.page-header {
+  margin-bottom: clamp(28px, 4.2vh, 42px);
+  animation: rise 0.85s cubic-bezier(0.18, 0.8, 0.22, 1) backwards;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  color: #000000;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 2.6px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  animation: titleFloat 5.4s ease-in-out -1.4s infinite;
+  will-change: transform;
+}
+
+.eyebrow-line {
+  width: 28px;
+  height: 1px;
+  background: #000000;
+}
+
+h1 {
+  color: #000000;
+  font-family: "Playfair Display", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  font-size: clamp(52px, 7.2vw, 84px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -2px;
+  text-shadow:
+    0 10px 20px rgba(0, 0, 0, 0.16),
+    0 2px 4px rgba(0, 0, 0, 0.1);
+  animation: titleFloat 5.4s ease-in-out -3.1s infinite;
+  will-change: transform;
+}
+
+.title-letter {
+  display: inline-block;
+  transform-origin: 50% 50%;
+  animation: letterTilt 5.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.title-letter:nth-child(1) {
+  animation-delay: -1.1s;
+}
+
+.title-letter:nth-child(2) {
+  animation-delay: -2.3s;
+}
+
+.title-letter:nth-child(3) {
+  animation-delay: -3.5s;
+}
+
+@keyframes titleFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes letterTilt {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+/* =========================================================
+   服务卡片：全透明外圈 + 内层通透面板
+   ========================================================= */
+
+.services {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.service {
+  /* 卡片内是浅色插画，局部覆盖为深色文字，避免黑底白字规则影响卡片可读性 */
+  --ink: #16223a;
+  --ink-soft: rgba(16, 26, 44, 0.9);
+  --ink-muted: rgba(18, 28, 46, 0.86);
+
+  --accent-rgb: 39, 111, 229;
+  --accent-ink: #1a5dcc;
+  --accent-soft: rgba(66, 143, 255, 0.5);
+
+  position: relative;
+  display: block;
+  padding: 9px;                       /* 这 9px 就是完全透明的外框留白 */
+  border: 1px solid transparent;      /* 不要白色描边，仅用均匀的淡黑阴影勾出轮廓 */
+  border-radius: 32px;
+  color: var(--ink);
+  text-decoration: none;
+  isolation: isolate;
+
+  /* 全透明边框：不加任何白色填充，悬停时也保持透明 */
+  background: transparent;
+
+  box-shadow: var(--glass-shadow);
+
+  transition:
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.5s ease;
+}
+
+.service--games {
+  --accent-rgb: 202, 82, 124;
+  --accent-ink: #1a5dcc;
+
+  animation-delay: 0.18s !important;
+}
+
+.service--games .open {
+  color: #1a5dcc;
+}
+
+.service--live {
+  animation-delay: 0.08s !important;
+}
+
+.service:hover,
+.service:focus-visible {
+  transform: translateY(-6px);
+  box-shadow:
+    0 0 12px rgba(0, 0, 0, 0.42),
+    0 0 32px 4px rgba(0, 0, 0, 0.28);
+}
+
+.service:active {
+  transform: translateY(-2px) scale(0.995);
+  transition-duration: 0.15s;
+}
+
+.service:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.72);
+  outline-offset: 4px;
+}
+
+.service-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 294px;
+  padding: 24px 26px 21px;
+  overflow: hidden;
+  border-radius: 22px;               /* 32 - 9 - 1，边框看起来才均匀 */
+  border: 1px solid rgba(255, 255, 255, 0.56);
+
+  background:
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(255, 255, 255, 0.08) 44%,
+      rgba(255, 255, 255, 0.18) 100%
+    );
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -22px 34px -28px rgba(255, 255, 255, 0.74),
+    0 1px 0 rgba(255, 255, 255, 0.28);
+
+  -webkit-backdrop-filter: blur(2px) saturate(118%);
+  backdrop-filter: blur(2px) saturate(118%);
+}
+
+/* 两张卡片：用各自的插画做内层背景，右侧保留插画，不额外叠加白色渐变 */
+.service--live .service-inner {
+  background: url("./assets/live-bg-blue.jpg") right center / cover no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.service--games .service-inner {
+  background: url("./assets/games-bg-blue.jpg") right center / cover no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* 随鼠标移动的柔光反射 */
+.service-inner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    420px circle at var(--mx, 72%) var(--my, 2%),
+    rgba(255, 255, 255, 0.62),
+    rgba(255, 255, 255, 0.1) 38%,
+    transparent 62%
+  );
+  opacity: 0.5;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+/* 每个入口的一点主题色，从玻璃内部透出来 */
+.service-inner::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: -120px;
+  right: -100px;
+  width: 250px;
+  height: 250px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.22), transparent 68%);
+  opacity: 0.72;
+  pointer-events: none;
+  transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.service--live .service-inner::before,
+.service--games .service-inner::before,
+.service--live .service-inner::after,
+.service--games .service-inner::after {
+  content: none;
+}
+
+.service:hover .service-inner::before,
+.service:focus-visible .service-inner::before {
+  opacity: 1;
+}
+
+.service:hover .service-inner::after,
+.service:focus-visible .service-inner::after {
+  opacity: 1;
+  transform: translate(-14px, 12px) scale(1.08);
+}
+
+.service-top,
+.content,
+.card-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.service-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  border-radius: 17px;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  color: var(--accent-ink);
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.8) 0%,
+      rgba(255, 255, 255, 0.3) 100%
+    );
+  box-shadow:
+    0 12px 26px -13px var(--accent-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 0 rgba(255, 255, 255, 0.3);
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.45s ease,
+    background 0.45s ease;
+}
+
+.icon svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.service:hover .icon,
+.service:focus-visible .icon {
+  transform: translateY(-2px) rotate(-4deg) scale(1.04);
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(255, 255, 255, 0.48) 100%
+    );
+  box-shadow:
+    0 16px 30px -13px var(--accent-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.content {
+  display: block;
+  margin-top: 25px;
+}
+
+.content h2 {
+  color: var(--ink);
+  font-size: 25px;
+  font-weight: 660;
+  line-height: 1.25;
+  letter-spacing: -0.6px;
+}
+
+.desc {
+  display: block;
+  margin-top: 9px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.85;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.58);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.meta {
+  color: var(--ink-muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 1.8px;
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.1px;
+  transition: gap 0.3s ease;
+}
+
+.arrow {
+  display: inline-block;
+  font-size: 16px;
+  line-height: 1;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.service:hover .arrow,
+.service:focus-visible .arrow {
+  transform: translateX(5px);
+}
+
+/* =========================================================
+   登录入口（与卡片使用同一套玻璃语言）
+   ========================================================= */
+
+.portal-account {
+  position: absolute;
+  isolation: isolate;
+  top: 22px;
+  right: clamp(16px, 3.2vw, 34px);
+  z-index: 6;
+  zoom: 1.1;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: calc((100vw - 32px) / 1.1);
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 999px;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 550;
+  white-space: nowrap;
+
+  background: rgba(255, 255, 255, 0.025);
+  box-shadow:
+    0 0 16px -3px rgba(0, 0, 0, 0.45),
+    0 0 4px rgba(0, 0, 0, 0.18);
+
+  transition:
+    transform 0.25s ease,
+    color 0.25s ease,
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.portal-account::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-mask-image: radial-gradient(ellipse closest-side at 50% 50%,
+    rgba(0, 0, 0, 0) 60%,
+    rgba(0, 0, 0, 0.3) 82%,
+    rgba(0, 0, 0, 0.78) 95%,
+    #000 100%);
+  mask-image: radial-gradient(ellipse closest-side at 50% 50%,
+    rgba(0, 0, 0, 0) 60%,
+    rgba(0, 0, 0, 0.3) 82%,
+    rgba(0, 0, 0, 0.78) 95%,
+    #000 100%);
+  box-shadow:
+    inset 0 0 3px rgba(255, 255, 255, 0.14),
+    inset 0 0 5px rgba(0, 0, 0, 0.16);
+  transition:
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.portal-account:hover {
+  transform: translateY(-2px);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.035);
+  box-shadow:
+    0 0 20px -3px rgba(0, 0, 0, 0.5),
+    0 0 6px rgba(0, 0, 0, 0.2);
+}
+
+.portal-account:hover::before {
+  background: rgba(255, 255, 255, 0.17);
+  -webkit-backdrop-filter: blur(26px) saturate(175%);
+  backdrop-filter: blur(26px) saturate(175%);
+  box-shadow:
+    inset 0 0 3px rgba(255, 255, 255, 0.18),
+    inset 0 0 5px rgba(0, 0, 0, 0.18);
+}
+
+.portal-account:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.8);
+  outline-offset: 4px;
+}
+
+/* 已登录时由首页脚本追加头像与用户名 */
+.portal-account.logged {
+  gap: 9px;
+  padding: 4px 15px 4px 4px;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.portal-account .account-avatar {
+  display: inline-flex;
+  flex: 0 0 30px;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #60a5fa, #3b82f6 62%, #2563eb);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.portal-account .account-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.portal-account .account-name {
+  display: block;
+  max-width: min(220px, calc((100vw - 126px) / 1.1));
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* =========================================================
+   页脚
+   ========================================================= */
+
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: clamp(24px, 3.4vh, 34px);
+  color: var(--ink-muted);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  animation: rise 0.85s 0.28s cubic-bezier(0.18, 0.8, 0.22, 1) backwards;
+}
+
+.footer-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-weight: 650;
+  letter-spacing: 1.6px;
+}
+
+.footer-brand a,
+.footer-legal a {
+  color: var(--ink-muted);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer-brand a {
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+.footer-brand a:hover,
+.footer-legal a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.footer-brand a:focus-visible,
+.footer-legal a:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.78);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.footer-legal {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  letter-spacing: 0.1px;
+  line-height: 1.6;
+}
+
+.beian {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.beian img {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  border-radius: 2px;
+}
+
+.footer-sep {
+  opacity: 0.6;
+}
+
+/* =========================================================
+   入场动画
+   ========================================================= */
+
+.service {
+  animation: rise 0.82s cubic-bezier(0.18, 0.8, 0.22, 1) backwards;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================
+   浏览器不支持 backdrop-filter 时的降级
+   ========================================================= */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .service-inner {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.46));
+  }
+
+  .portal-account {
+    background: rgba(24, 24, 24, 0.92);
+  }
+}
+
+/* =========================================================
+   响应式
+   ========================================================= */
+
+@media (max-width: 700px) {
+  .page {
+    width: calc(100% - 32px / 1.1);
+    padding: 86px 0 40px;
+    justify-content: flex-start;
+  }
+
+  .page-header {
+    margin-bottom: 28px;
+  }
+
+  .eyebrow {
+    margin-bottom: 15px;
+    font-size: 12px;
+    letter-spacing: 2.1px;
+  }
+
+  h1 {
+    font-size: clamp(48px, 16vw, 68px);
+    letter-spacing: -1.5px;
+  }
+
+  .services {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .service {
+    padding: 8px;
+    border-radius: 28px;
+  }
+
+  .service-inner {
+    min-height: 238px;
+    padding: 20px 20px 18px;
+    border-radius: 19px;
+  }
+
+  .icon {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+    border-radius: 15px;
+  }
+
+  .content {
+    margin-top: 20px;
+  }
+
+  .content h2 {
+    font-size: 23px;
+  }
+
+  .card-footer {
+    margin-top: 20px;
+    padding-top: 14px;
+  }
+
+  .portal-account {
+    top: 16px;
+    right: 16px;
+    padding: 8px 13px;
+    font-size: 12px;
+  }
+
+  footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 26px;
+    font-size: 10.5px;
+  }
+
+  .footer-legal {
+    justify-content: flex-start;
+  }
+
+}
+
+@media (max-width: 360px) {
+  .desc {
+    font-size: 13px;
+  }
+}
+
+/* =========================================================
+   减少动画
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

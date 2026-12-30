@@ -1,11 +1,5 @@
 import type { RoleKey, FactionKey } from '../types';
-import {
-  getRoleImage,
-  roleDisplayName,
-  factionDisplayName,
-  ROLE_SKILL,
-  roleFaction,
-} from '../utils/roles';
+import { pickRoleImage, roleDisplayName, factionDisplayName } from '../utils/roles';
 
 interface RoleCardProps {
   role: RoleKey;
@@ -13,30 +7,31 @@ interface RoleCardProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
+const sizeCls = {
+  sm: 'w-20',
+  md: 'w-32',
+  lg: 'w-44',
+};
+
 export default function RoleCard({ role, faction, size = 'md' }: RoleCardProps) {
   const good = faction === 'GOOD';
-  const resolvedFaction = faction || roleFaction(role);
-  const isGood = resolvedFaction === 'GOOD';
-  const skill = ROLE_SKILL[role];
-
   return (
-    <div className={`av-role-card av-role-${size}${good ? ' is-good' : ' is-evil'}`}>
-      <div className="av-role-frame">
+    <div className="flex flex-col items-center gap-2">
+      <div
+        className={`overflow-hidden rounded-xl border-2 ${good ? 'border-blue-400' : 'border-red-400'} ${sizeCls[size]}`}
+      >
         <img
-          src={getRoleImage(role)}
+          src={pickRoleImage(role)}
           alt={roleDisplayName(role)}
-          className="select-none"
+          className="w-full select-none"
           draggable={false}
         />
-        <span className="av-role-frame-glow" aria-hidden="true" />
       </div>
-      <div className="av-role-identity">
-        <span className={`av-role-faction${isGood ? ' is-good' : ' is-evil'}`}>
-          <i aria-hidden="true" />
+      <div className="text-center">
+        <div className="font-semibold">{roleDisplayName(role)}</div>
+        <div className={`text-xs ${good ? 'text-blue-600' : 'text-rose-600'}`}>
           {factionDisplayName(faction)}
-        </span>
-        <strong className="av-role-name">{roleDisplayName(role)}</strong>
-        {skill && <p className="av-role-skill">{skill}</p>}
+        </div>
       </div>
     </div>
   );

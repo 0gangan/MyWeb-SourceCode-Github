@@ -28,12 +28,10 @@
 
     body {
         min-height: 100vh;
-        background:
-            radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.055), transparent 30%),
-            radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.045), transparent 30%),
-            var(--bg);
+        overflow-x: hidden;
+        background: #000 url("../assets/gan-bg.png") center / cover no-repeat fixed;
         color: var(--text);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
         -webkit-font-smoothing: antialiased;
     }
 
@@ -58,83 +56,99 @@
         gap: 6px;
         padding: 8px 13px;
         border-radius: 10px;
-        border: 1px solid var(--border);
-        background: rgba(255, 255, 255, 0.55);
-        color: var(--muted);
+        background: transparent;
+        color: #000;
         font-size: 13px;
-        backdrop-filter: blur(10px);
-        transition: color 0.15s, border-color 0.15s, background 0.15s;
+        transition: color 0.15s;
     }
     .back:hover {
         color: var(--blue);
-        border-color: rgba(37, 99, 235, 0.3);
-        background: rgba(37, 99, 235, 0.05);
+        background: transparent;
     }
 
-    .auth-area {
+    /* 与首页 .portal-account 使用同一套深色毛玻璃样式和右上角定位 */
+    .portal-account {
         position: absolute;
+        isolation: isolate;
         top: 22px;
-        right: clamp(16px, 3vw, 28px);
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        font-size: 13px;
-        color: var(--muted);
-    }
-    .auth-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 8px 14px;
-        border-radius: 10px;
-        border: 1px solid transparent;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: filter 0.15s, border-color 0.15s, color 0.15s;
-    }
-    .auth-btn.primary {
-        background: var(--blue);
-        color: #fff;
-        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.18);
-    }
-    .auth-btn.primary:hover { filter: brightness(1.06); }
-    .auth-btn.ghost {
-        border-color: var(--border);
-        background: rgba(255, 255, 255, 0.55);
-        color: var(--muted);
-    }
-    .auth-btn.ghost:hover { color: var(--blue); border-color: rgba(37, 99, 235, 0.3); }
-    .auth-btn[hidden] { display: none; }
-    .auth-text { white-space: nowrap; }
-    .account-chip {
+        right: clamp(16px, 3.2vw, 34px);
+        z-index: 6;
+        zoom: 1.1;
         display: inline-flex;
         align-items: center;
         gap: 9px;
-        max-width: 240px;
-        padding: 4px 15px 4px 4px;
-        border: 1px solid rgba(37, 99, 235, 0.14);
+        max-width: calc((100vw - 32px) / 1.1);
+        padding: 9px 15px;
+        border: 0;
         border-radius: 999px;
-        background: linear-gradient(135deg, #ffffff 0%, #f8fbff 45%, #e7f1ff 100%);
-        color: var(--text);
-        font-size: 14px;
-        font-weight: 600;
+        color: #ffffff;
         text-decoration: none;
+        font-size: 12.5px;
+        font-weight: 550;
         white-space: nowrap;
-        box-shadow: 0 4px 14px rgba(24, 24, 27, 0.04);
-        backdrop-filter: blur(10px);
-        transition: color 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s;
+        background: rgba(255, 255, 255, 0.025);
+        box-shadow:
+            0 0 16px -3px rgba(0, 0, 0, 0.45),
+            0 0 4px rgba(0, 0, 0, 0.18);
+        transition:
+            transform 0.25s ease,
+            color 0.25s ease,
+            background-color 0.25s ease,
+            box-shadow 0.25s ease;
     }
-    .account-chip:hover {
-        color: var(--blue);
-        border-color: rgba(37, 99, 235, 0.24);
-        background: linear-gradient(135deg, #ffffff 0%, #f1f7ff 45%, #d9e8ff 100%);
-        box-shadow: 0 6px 18px rgba(24, 24, 27, 0.07);
-        transform: translateY(-1px);
+    .portal-account::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        background: rgba(255, 255, 255, 0.12);
+        -webkit-backdrop-filter: blur(22px) saturate(165%);
+        backdrop-filter: blur(22px) saturate(165%);
+        -webkit-mask-image: radial-gradient(ellipse closest-side at 50% 50%,
+            rgba(0, 0, 0, 0) 60%,
+            rgba(0, 0, 0, 0.3) 82%,
+            rgba(0, 0, 0, 0.78) 95%,
+            #000 100%);
+        mask-image: radial-gradient(ellipse closest-side at 50% 50%,
+            rgba(0, 0, 0, 0) 60%,
+            rgba(0, 0, 0, 0.3) 82%,
+            rgba(0, 0, 0, 0.78) 95%,
+            #000 100%);
+        box-shadow:
+            inset 0 0 3px rgba(255, 255, 255, 0.14),
+            inset 0 0 5px rgba(0, 0, 0, 0.16);
+        transition:
+            background 0.25s ease,
+            box-shadow 0.25s ease;
     }
-    .account-chip:active { transform: translateY(0); }
-    .account-chip[hidden] { display: none; }
-    .account-chip .account-avatar {
+    .portal-account:hover {
+        transform: translateY(-2px);
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.035);
+        box-shadow:
+            0 0 20px -3px rgba(0, 0, 0, 0.5),
+            0 0 6px rgba(0, 0, 0, 0.2);
+    }
+    .portal-account:hover::before {
+        background: rgba(255, 255, 255, 0.17);
+        -webkit-backdrop-filter: blur(26px) saturate(175%);
+        backdrop-filter: blur(26px) saturate(175%);
+        box-shadow:
+            inset 0 0 3px rgba(255, 255, 255, 0.18),
+            inset 0 0 5px rgba(0, 0, 0, 0.18);
+    }
+    .portal-account:focus-visible {
+        outline: 2px solid rgba(255, 255, 255, 0.8);
+        outline-offset: 4px;
+    }
+    .portal-account.logged {
+        gap: 9px;
+        padding: 4px 15px 4px 4px;
+        color: #ffffff;
+        font-weight: 600;
+    }
+    .portal-account .account-avatar {
         display: inline-flex;
         flex: 0 0 30px;
         align-items: center;
@@ -143,30 +157,33 @@
         height: 30px;
         overflow: hidden;
         border-radius: 50%;
-        background: linear-gradient(145deg, #3b82f6, #2563eb 62%, #1d4ed8);
-        color: #fff;
+        background: linear-gradient(145deg, #60a5fa, #3b82f6 62%, #2563eb);
+        color: #ffffff;
         font-size: 12px;
-        font-weight: 800;
+        font-weight: 700;
         line-height: 1;
-        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.26);
+        box-shadow:
+            0 2px 8px rgba(0, 0, 0, 0.34),
+            inset 0 1px 0 rgba(255, 255, 255, 0.3);
     }
-    .account-chip .account-avatar img {
+    .portal-account .account-avatar img {
         display: block;
         width: 100%;
         height: 100%;
         object-fit: cover;
     }
-    .account-chip .account-name {
+    .portal-account .account-name {
         display: block;
-        max-width: 180px;
+        max-width: min(220px, calc((100vw - 126px) / 1.1));
         overflow: hidden;
         text-overflow: ellipsis;
     }
     @media (max-width: 640px) {
-        .auth-area { gap: 6px; }
-        .account-chip { gap: 6px; padding-right: 10px; font-size: 13px; }
-        .account-chip .account-avatar { flex-basis: 26px; width: 26px; height: 26px; font-size: 11px; }
-        .account-chip .account-name { max-width: min(90px, 26vw); }
+        .portal-account { top: 16px; right: 16px; padding: 8px 13px; font-size: 12px; }
+        .portal-account .account-name { max-width: min(90px, 24vw); }
+    }
+    @media (max-width: 380px) {
+        .portal-account.logged .account-name { display: none; }
     }
 
     .eyebrow {
@@ -174,7 +191,7 @@
         align-items: center;
         gap: 10px;
         margin-bottom: 18px;
-        color: #a1a1aa;
+        color: #000;
         font-size: 11px;
         font-weight: 500;
         letter-spacing: 2.5px;
@@ -184,10 +201,11 @@
         content: "";
         width: 24px;
         height: 1px;
-        background: #a1a1aa;
+        background: currentColor;
     }
 
     h1 {
+        color: #000;
         font-size: clamp(40px, 6vw, 58px);
         line-height: 1;
         font-weight: 650;
@@ -196,7 +214,7 @@
     }
 
     .sub {
-        color: var(--muted);
+        color: #000;
         font-size: 14px;
         line-height: 1.8;
         margin-bottom: 34px;
@@ -209,36 +227,63 @@
     }
 
     .game {
+        --accent-rgb: 39, 111, 229;
         position: relative;
-        min-height: 255px;
-        padding: 30px;
+        display: block;
+        padding: 9px;
+        border: 1px solid transparent;
+        border-radius: 32px;
+        color: var(--text);
+        background: transparent;
+        box-shadow:
+            0 0 10px rgba(0, 0, 0, 0.34),
+            0 0 28px 3px rgba(0, 0, 0, 0.22);
+        isolation: isolate;
+        transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.5s ease;
+    }
+    .game:hover,
+    .game:focus-visible {
+        transform: translateY(-6px);
+        box-shadow:
+            0 0 12px rgba(0, 0, 0, 0.42),
+            0 0 32px 4px rgba(0, 0, 0, 0.28);
+    }
+    .game:active {
+        transform: translateY(-2px) scale(0.995);
+        transition-duration: 0.15s;
+    }
+    .game:focus-visible {
+        outline: 2px solid rgba(var(--accent-rgb), 0.72);
+        outline-offset: 4px;
+    }
+    .game-inner {
+        position: relative;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        color: var(--text);
-        background: rgba(255, 255, 255, 0.68);
-        border: 1px solid var(--border);
-        border-radius: 20px;
-        backdrop-filter: blur(15px);
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025), 0 12px 40px rgba(0, 0, 0, 0.035);
+        min-height: 255px;
+        height: 100%;
+        padding: 30px;
         overflow: hidden;
-        transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.45s ease, border-color 0.45s ease;
+        border: 1px solid rgba(255, 255, 255, 0.56);
+        border-radius: 22px;
+        background:
+            linear-gradient(
+                155deg,
+                rgba(255, 255, 255, 0.84) 0%,
+                rgba(255, 255, 255, 0.65) 44%,
+                rgba(255, 255, 255, 0.76) 100%
+            );
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.86),
+            inset 0 -22px 34px -28px rgba(255, 255, 255, 0.8),
+            0 1px 0 rgba(255, 255, 255, 0.28);
+        -webkit-backdrop-filter: blur(18px) saturate(132%);
+        backdrop-filter: blur(18px) saturate(132%);
     }
-    .game::before {
-        content: "";
-        position: absolute;
-        width: 240px;
-        height: 240px;
-        right: -120px;
-        bottom: -120px;
-        border-radius: 50%;
-        background: radial-gradient(circle, rgba(37, 99, 235, 0.12), transparent 70%);
-        pointer-events: none;
-    }
-    .game:hover {
-        transform: translateY(-6px);
-        border-color: rgba(37, 99, 235, 0.22);
-        box-shadow: 0 22px 55px rgba(0, 0, 0, 0.08);
+    .game-inner > * {
+        position: relative;
+        z-index: 1;
     }
 
     .icon {
@@ -252,11 +297,8 @@
         font-size: 24px;
         margin-bottom: 22px;
     }
-    .game.xiangqi::before {
-        background: radial-gradient(circle, rgba(180, 83, 9, 0.15), transparent 70%);
-    }
-    .game.xiangqi:hover {
-        border-color: rgba(180, 83, 9, 0.28);
+    .game.xiangqi {
+        --accent-rgb: 180, 83, 9;
     }
     .game.xiangqi .icon {
         background: linear-gradient(145deg, rgba(180, 35, 24, 0.11), rgba(180, 83, 9, 0.12));
@@ -269,11 +311,8 @@
     .game.xiangqi .card-footer .open {
         color: #9a3412;
     }
-    .game.coldher::before {
-        background: radial-gradient(circle, rgba(78, 128, 190, 0.16), transparent 70%);
-    }
-    .game.coldher:hover {
-        border-color: rgba(78, 128, 190, 0.3);
+    .game.coldher {
+        --accent-rgb: 78, 128, 190;
     }
     .game.coldher .icon {
         background: linear-gradient(145deg, rgba(22, 44, 78, 0.92), rgba(58, 43, 30, 0.92));
@@ -320,21 +359,34 @@
     .game:hover .card-footer .arrow {
         transform: translateX(3px);
     }
+
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        .game-inner {
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.84));
+        }
+    }
+
+    @media (max-width: 700px) {
+        .game {
+            padding: 8px;
+            border-radius: 28px;
+        }
+        .game-inner {
+            min-height: 240px;
+            padding: 24px;
+            border-radius: 19px;
+        }
+    }
 </style>
 </head>
 
 <body>
 
+<a class="portal-account" id="account-btn" href="/account/?next=/games/">登录 / 注册</a>
+
 <main class="page">
 
     <a class="back" href="/">← 返回导航</a>
-
-    <div class="auth-area" aria-live="polite">
-        <span class="auth-text" id="auth-text">检查登录状态…</span>
-        <a class="auth-btn primary" id="login-btn" href="/account/?next=/games/" hidden>登录</a>
-        <a class="account-chip" id="account-btn" href="/account/?next=/games/" hidden></a>
-        <button class="auth-btn ghost" id="logout-btn" type="button" hidden>退出</button>
-    </div>
 
     <header>
         <div class="eyebrow">PERSONAL SERVER</div>
@@ -345,56 +397,62 @@
     <section class="games">
 
         <a class="game" href="/avalon/">
-            <div>
-                <div class="icon">♠</div>
-                <div class="content">
-                    <h2>阿瓦隆</h2>
-                    <p>
-                        多人在线阿瓦隆桌游
-                        <br>
-                        与朋友一起进行推理与博弈。
-                    </p>
+            <div class="game-inner">
+                <div>
+                    <div class="icon">♠</div>
+                    <div class="content">
+                        <h2>阿瓦隆</h2>
+                        <p>
+                            多人在线阿瓦隆桌游
+                            <br>
+                            与朋友一起进行推理与博弈。
+                        </p>
+                    </div>
                 </div>
-            </div>
-            <div class="card-footer">
-                <span>AVALON</span>
-                <span class="open">Open <span class="arrow">→</span></span>
+                <div class="card-footer">
+                    <span>AVALON</span>
+                    <span class="open">Open <span class="arrow">→</span></span>
+                </div>
             </div>
         </a>
 
         <a class="game xiangqi" href="/xiangqi/">
-            <div>
-                <div class="icon">象</div>
-                <div class="content">
-                    <h2>中国象棋</h2>
-                    <p>
-                        楚河汉界，隔屏对弈
-                        <br>
-                        创建房间邀好友，执子一决高下。
-                    </p>
+            <div class="game-inner">
+                <div>
+                    <div class="icon">象</div>
+                    <div class="content">
+                        <h2>中国象棋</h2>
+                        <p>
+                            楚河汉界，隔屏对弈
+                            <br>
+                            创建房间邀好友，执子一决高下。
+                        </p>
+                    </div>
                 </div>
-            </div>
-            <div class="card-footer">
-                <span>XIANGQI</span>
-                <span class="open">Open <span class="arrow">→</span></span>
+                <div class="card-footer">
+                    <span>XIANGQI</span>
+                    <span class="open">Open <span class="arrow">→</span></span>
+                </div>
             </div>
         </a>
 
         <a class="game coldher" href="/coldher/">
-            <div>
-                <div class="icon">❄</div>
-                <div class="content">
-                    <h2>冰冷的她在醒来之前</h2>
-                    <p>
-                        3–6 人学院身份推理桌游
-                        <br>
-                        藏好最后一张牌，守住防腐区的秘密。
-                    </p>
+            <div class="game-inner">
+                <div>
+                    <div class="icon">❄</div>
+                    <div class="content">
+                        <h2>冰冷的她在醒来之前</h2>
+                        <p>
+                            3–6 人学院身份推理桌游
+                            <br>
+                            藏好最后一张牌，守住防腐区的秘密。
+                        </p>
+                    </div>
                 </div>
-            </div>
-            <div class="card-footer">
-                <span>EMBALMING GIRL</span>
-                <span class="open">Open <span class="arrow">→</span></span>
+                <div class="card-footer">
+                    <span>EMBALMING GIRL</span>
+                    <span class="open">Open <span class="arrow">→</span></span>
+                </div>
             </div>
         </a>
 
@@ -404,10 +462,8 @@
 
 <script>
     (function () {
-        const text = document.getElementById('auth-text');
-        const loginBtn = document.getElementById('login-btn');
         const accountBtn = document.getElementById('account-btn');
-        const logoutBtn = document.getElementById('logout-btn');
+        const guestLabel = '登录 / 注册';
 
         function makeAvatar(user) {
             const avatar = document.createElement('span');
@@ -428,45 +484,35 @@
             return avatar;
         }
 
+        function showGuest() {
+            accountBtn.classList.remove('logged');
+            accountBtn.replaceChildren(document.createTextNode(guestLabel));
+            accountBtn.removeAttribute('aria-label');
+            accountBtn.removeAttribute('title');
+        }
+
         function showUser(user) {
-            text.hidden = true;
             const name = document.createElement('span');
             name.className = 'account-name';
             name.textContent = user.username;
             accountBtn.replaceChildren(makeAvatar(user), name);
-            accountBtn.hidden = false;
+            accountBtn.classList.add('logged');
             accountBtn.setAttribute('aria-label', '账号中心，当前用户：' + user.username);
             accountBtn.title = '前往账号中心';
-            loginBtn.hidden = true;
-            logoutBtn.hidden = false;
         }
 
         async function refresh() {
-            text.hidden = false;
-            text.textContent = '检查登录状态…';
-            accountBtn.hidden = true;
-            loginBtn.hidden = true;
-            logoutBtn.hidden = true;
+            showGuest();
             try {
                 const res = await fetch('/api/sys/auth/me', { credentials: 'same-origin' });
                 if (!res.ok) throw new Error('not logged in');
                 const user = await res.json();
+                if (!user || !user.username) return;
                 showUser(user);
             } catch (e) {
-                text.textContent = '未登录';
-                loginBtn.hidden = false;
-                logoutBtn.hidden = true;
+                showGuest();
             }
         }
-
-        logoutBtn.addEventListener('click', async function () {
-            try {
-                await fetch('/api/sys/auth/logout', { method: 'POST', credentials: 'same-origin' });
-            } catch (e) {
-                // ignore
-            }
-            await refresh();
-        });
 
         refresh();
     })();

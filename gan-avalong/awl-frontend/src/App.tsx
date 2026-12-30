@@ -6,7 +6,6 @@ import Room from './pages/Room';
 import Game from './pages/Game';
 import History from './pages/History';
 import { useUserStore } from './store/useUserStore';
-import { AmbientBackdrop, Crest } from './components/Ui';
 
 function RequireAuth({ children }: { children: JSX.Element }) {
   const user = useUserStore((s) => s.user);
@@ -21,16 +20,8 @@ function RequireAuth({ children }: { children: JSX.Element }) {
 
   if (!checked) {
     return (
-      <div className="av-page av-gate">
-        <AmbientBackdrop variant="lake" />
-        <div className="av-gate-inner">
-          <span className="av-gate-crest">
-            <Crest />
-          </span>
-          <span className="av-gate-word">AVALON</span>
-          <p>正在辨认你的圆桌席位</p>
-          <span className="av-spinner" aria-hidden="true" />
-        </div>
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-gray-400">加载中…</p>
       </div>
     );
   }

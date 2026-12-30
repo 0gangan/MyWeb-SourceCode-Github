@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { ArrowLeft, LogOut, Radio } from '@lucide/vue'
+import { ArrowLeft, LogOut } from '@lucide/vue'
 import { useAuth } from '../stores/auth.js'
 
 const auth = useAuth()
@@ -37,8 +37,7 @@ async function logout() {
 
     <nav v-if="auth.user" class="header-nav">
       <a href="/" class="nav-link portal-link"><ArrowLeft :size="15" /> 返回导航</a>
-      <router-link to="/rooms" class="nav-link"><Radio :size="16" /> 房间</router-link>
-      <a :href="accountUrl" class="account-menu" :aria-label="'账号中心，当前用户：' + auth.user.username" title="前往账号中心">
+      <a :href="accountUrl" class="portal-account logged" :aria-label="'账号中心，当前用户：' + auth.user.username" title="前往账号中心">
         <span class="account-avatar" aria-hidden="true">
           <img v-if="showAvatarImage" :src="auth.user.avatar" alt="" @error="onAvatarError">
           <template v-else>{{ initial }}</template>

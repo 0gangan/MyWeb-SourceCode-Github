@@ -1,5 +1,4 @@
 import type { PlayerVO } from '../types';
-import { Icon } from './Ui';
 
 interface PlayerSeatProps {
   player: PlayerVO;
@@ -16,41 +15,32 @@ export default function PlayerSeat({
   isSelf = false,
   voteMark = null,
 }: PlayerSeatProps) {
-  const initial = Array.from(player.nickname || '?')[0]?.toUpperCase();
-
   return (
     <div
-      className={`av-seat-card${isSelf ? ' is-self' : ''}${isInTeam ? ' is-team' : ''}`}
+      className={`relative flex w-24 flex-col items-center gap-1 rounded-xl border p-2 transition
+        ${isSelf ? 'border-gold-500 bg-night-700' : 'border-night-600 bg-night-800'}
+        ${isInTeam ? 'ring-2 ring-emerald-400' : ''}`}
     >
-      <div className="av-seat-avatar-wrap">
-        {isLeader && (
-          <span className="av-seat-crown" title="房主">
-            <Icon name="crown" size={12} />
-          </span>
-        )}
-        <div className="av-seat-avatar" aria-hidden="true">
-          <span>{initial}</span>
-        </div>
+      {isLeader && (
+        <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-gold-500 px-2 text-[10px] font-bold text-white">
+          队长
+        </span>
+      )}
+      {voteMark && (
+        <span
+          className={`absolute -top-2 left-1/2 -translate-x-1/2 rounded-full px-2 text-[10px] font-bold text-white
+            ${voteMark === 'approve' ? 'bg-emerald-400' : 'bg-red-400'}`}
+        >
+          {voteMark === 'approve' ? '赞成' : '反对'}
+        </span>
+      )}
+      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-night-600 text-lg">
+        {player.nickname.charAt(0)}
       </div>
-
-      <div className="av-seat-info">
-        <div className="av-seat-name">{player.nickname}</div>
-        <div className="av-seat-meta">
-          <span>席位 {player.seat + 1}</span>
-          {isSelf && <span className="av-seat-tag is-self">你</span>}
-          {isLeader && <span className="av-seat-tag is-host">房主</span>}
-          {isInTeam && <span className="av-seat-tag is-team">入队</span>}
-          {voteMark && (
-            <span className={`av-seat-tag ${voteMark === 'approve' ? 'is-good' : 'is-evil'}`}>
-              {voteMark === 'approve' ? '赞成' : '反对'}
-            </span>
-          )}
-        </div>
+      <div className="w-full truncate text-center text-xs text-gray-200">
+        {player.nickname}
       </div>
-
-      <div className="av-seat-status" aria-hidden="true">
-        <span />
-      </div>
+      <div className="text-[10px] text-gray-400">座位 {player.seat + 1}</div>
     </div>
   );
 }

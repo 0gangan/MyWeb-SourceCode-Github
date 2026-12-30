@@ -7,11 +7,15 @@ import { useGameStore } from '../store/useGameStore';
 import { useVoice } from '../hooks/useVoice';
 import GameTable from '../components/GameTable';
 import RoleGallery from '../components/RoleGallery';
-import RoleCard from '../components/RoleCard';
 import VoicePanel from '../components/VoicePanel';
-import { AmbientBackdrop, Brand, Crest, Icon } from '../components/Ui';
 import type { GameVO, NightInfo, RoleKey } from '../types';
-import { roleFaction } from '../utils/roles';
+import {
+  ROLE_NAME,
+  ROLE_SKILL,
+  getRoleImage,
+  roleFaction,
+  FACTION_NAME,
+} from '../utils/roles';
 
 const PHASE_LABEL: Record<string, string> = {
   WAITING: '等待开局',
@@ -23,52 +27,43 @@ const PHASE_LABEL: Record<string, string> = {
   FINISHED: '对局结束',
 };
 
-const TEAM_SIZE_TABLE: Record<number, number[]> = {
-  5: [2, 3, 2, 3, 3],
-  6: [2, 3, 4, 3, 4],
-  7: [2, 3, 3, 4, 4],
-  8: [3, 4, 4, 5, 5],
-  9: [3, 4, 4, 5, 5],
-  10: [3, 4, 4, 5, 5],
-};
-
-/** 任务记录列表 */
+/** 任务记录列表（桌面端在左栏，移动端在「语音 · 开麦」下方复用同一份内容） */
 function TaskHistoryCards({ game }: { game: GameVO }) {
   if (!game.questHistory || game.questHistory.length === 0) {
-    return (
-      <div className="av-empty-inline">
-        <span className="av-empty-sigil">
-          <Icon name="scroll" size={18} />
-        </span>
-        <p>圆桌尚未写下任务记录</p>
-      </div>
-    );
+    return <p className="text-xs text-gray-500">暂无任务记录</p>;
   }
   return (
-    <div className="av-quest-log">
+    <div className="flex flex-col gap-2">
       {game.questHistory.map((rec) => {
         const names = rec.seats
           .map((s) => game.players[s]?.nickname ?? '')
           .filter(Boolean)
           .join('、');
         return (
-          <article
+          <div
             key={rec.round}
-            className={`av-quest-log-item${rec.success ? ' is-success' : ' is-fail'}`}
+            className={`rounded-lg border p-2 ${
+              rec.success ? 'border-emerald-400/50 bg-emerald-400/10' : 'border-red-400/50 bg-red-400/10'
+            }`}
           >
-            <div className="av-quest-log-head">
-              <span className="av-quest-log-round">第 {rec.round} 轮</span>
-              <strong>
-                <Icon name={rec.success ? 'check' : 'x'} size={13} />
-                {rec.success ? '成功' : '失败'}
-              </strong>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-gray-200">
+                第 {rec.round} 轮
+              </span>
+              <span
+                className={`text-sm font-bold ${rec.success ? 'text-emerald-600' : 'text-rose-600'}`}
+              >
+                {rec.success ? '✓' : '✗'}
+              </span>
             </div>
-            <p className="av-quest-log-names">{names || '—'}</p>
-            <div className="av-quest-log-counts">
-              <span>成功 {rec.successCount}</span>
-              <span>失败 {rec.failCount}</span>
+            <div className="mt-1 text-[11px] leading-relaxed text-gray-300">
+              {names || '—'}
             </div>
-          </article>
+            <div className="mt-1 flex gap-3 text-[10px]">
+              <span className="text-emerald-600">成功 {rec.successCount}</span>
+              <span className="text-rose-600">失败 {rec.failCount}</span>
+            </div>
+          </div>
         );
       })}
     </div>
@@ -176,8 +171,18 @@ export default function Game() {
   const displayFaction = displayRole ? roleFaction(displayRole) : (nightInfo?.faction ?? null);
   const isGoodFaction = displayFaction === 'GOOD';
 
-  const teamSizes = game ? TEAM_SIZE_TABLE[game.players.length] ?? [] : [];
-  const teamSizeNeeded = teamSizes[game?.roundNo ? game.roundNo - 1 : -1] ?? 0;
+  const teamSizeNeeded = (() => {
+    if (!game) return 0;
+    const table: Record<number, number[]> = {
+      5: [2, 3, 2, 3, 3],
+      6: [2, 3, 4, 3, 4],
+      7: [2, 3, 3, 4, 4],
+      8: [3, 4, 4, 5, 5],
+      9: [3, 4, 4, 5, 5],
+      10: [3, 4, 4, 5, 5],
+    };
+    return table[game.players.length]?.[game.roundNo - 1] ?? 0;
+  })();
 
   const toggleTeam = (seat: number) => {
     setSelectedTeam((prev) => {
@@ -223,144 +228,41 @@ export default function Game() {
 
   if (!game) {
     return (
-      <div className="av-page av-game-loading">
-        <AmbientBackdrop variant="table" />
-        <div className="av-loading-mark">
-          <Crest />
-          <span className="av-spinner" aria-hidden="true" />
-        </div>
-        <p>正在唤醒圆桌</p>
-        <small>对局记录与身份牌即将就位</small>
+      <div className="flex h-screen items-center justify-center">
+        <p className="text-gray-400">加载对局中…</p>
       </div>
     );
   }
 
-  const isGameOver = game.phase === 'FINISHED';
-  const goodWon = game.winner === 'GOOD';
-  const userInitial = Array.from(user?.username ?? '圆')[0]?.toUpperCase() ?? '圆';
-
   return (
-    <div className="av-page av-game">
-      <AmbientBackdrop variant="table" />
-
-      <header className="av-gamebar">
-        <div className="av-wrap-wide av-gamebar-inner">
-          <Brand slim />
-          <div className="av-gamebar-phase">
-            <span className="av-gamebar-round">ROUND {game.roundNo}</span>
-            <span className="av-gamebar-divider" aria-hidden="true" />
-            <strong>{PHASE_LABEL[game.phase] ?? game.phase}</strong>
-          </div>
-          <div className="av-gamebar-right">
-            <div className="av-scoreboard" aria-label="阵营任务进度">
-              <span className="av-score-item is-good">
-                <i aria-hidden="true" />
-                忠臣
-                <b>{game.goodWins}</b>
-              </span>
-              <span className="av-score-sep">:</span>
-              <span className="av-score-item is-evil">
-                <b>{game.evilWins}</b>
-                爪牙
-                <i aria-hidden="true" />
-              </span>
-            </div>
-            <span className="av-user-avatar" title={user?.username}>
-              {userInitial}
-            </span>
-          </div>
+    <div className="flex min-h-screen flex-col lg:h-screen lg:overflow-hidden">
+      {/* 顶部栏 */}
+      <header className="flex h-12 flex-shrink-0 items-center justify-between border-b border-night-600 bg-night-800/80 px-4">
+        <div className="flex items-center gap-2 font-bold text-gold-400">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-gold-400 to-gold-500 text-sm text-white">
+            阿
+          </span>
+          阿瓦隆
+        </div>
+        <div className="rounded-full border border-gold-500 bg-night-700 px-3 py-1 text-sm font-semibold text-gold-400">
+          第 {game.roundNo} 轮 · {PHASE_LABEL[game.phase] ?? game.phase}
+        </div>
+        <div className="flex gap-4 text-sm font-semibold">
+          <span className="text-blue-600">忠臣 {game.goodWins} 胜</span>
+          <span className="text-rose-600">爪牙 {game.evilWins} 胜</span>
         </div>
       </header>
 
-      <div className="av-wrap-wide av-game-layout">
-        {/* 左栏：我的身份 / 远征计划 / 任务记录 */}
-        <aside className="av-game-col av-game-left">
-          <section className="av-game-card av-role-panel">
-            <header className="av-panel-head">
-              <div>
-                <span className="av-section-kicker">YOUR ROLE</span>
-                <h2 className="av-panel-title">我的身份</h2>
-              </div>
-              <span className="av-panel-rune">
-                <Icon name={isGoodFaction ? 'shield' : 'eye'} size={17} />
-              </span>
-            </header>
-            {displayRole ? (
-              <RoleCard
-                role={displayRole}
-                faction={displayFaction ?? roleFaction(displayRole)}
-              />
-            ) : (
-              <div className="av-empty-inline">
-                <span className="av-empty-sigil">
-                  <Icon name="eye" size={18} />
-                </span>
-                <p>身份牌还在送达圆桌…</p>
-              </div>
-            )}
-          </section>
+      {/* 主体 */}
+      <div className="grid flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[220px_1fr_360px]">
+        {/* 左侧：任务历史表（仅桌面端显示；移动端在「语音 · 开麦」下方） */}
+        <div className="hidden rounded-2xl border border-night-600 bg-night-800/60 p-3 lg:order-1 lg:block lg:min-h-0 lg:overflow-auto">
+          <h3 className="mb-2 text-xs tracking-wider text-gray-400">任务记录</h3>
+          <TaskHistoryCards game={game} />
+        </div>
 
-          <section className="av-game-card av-mission-panel">
-            <header className="av-panel-head">
-              <div>
-                <span className="av-section-kicker">THE QUESTS</span>
-                <h2 className="av-panel-title">远征计划</h2>
-              </div>
-              <span className="av-panel-note">{game.players.length} 席圆桌</span>
-            </header>
-            <div className="av-mission-list">
-              {[1, 2, 3, 4, 5].map((round) => {
-                const size = teamSizes[round - 1] ?? null;
-                const result = game.questResults?.[round - 1] ?? null;
-                const active = round === game.roundNo && !isGameOver;
-                const done = result !== null;
-                return (
-                  <div
-                    key={round}
-                    className={`av-mission-row${active ? ' is-active' : ''}${done ? (result ? ' is-success' : ' is-fail') : ''}`}
-                  >
-                    <span className="av-mission-index">
-                      {done ? (
-                        <Icon name={result ? 'check' : 'x'} size={12} />
-                      ) : (
-                        String(round).padStart(2, '0')
-                      )}
-                    </span>
-                    <span className="av-mission-name">
-                      第 {round} 轮
-                      {active && <em>进行中</em>}
-                    </span>
-                    <span className="av-mission-pips" aria-hidden="true">
-                      {Array.from({ length: size ?? 0 }, (_, i) => (
-                        <i key={i} />
-                      ))}
-                    </span>
-                    <span className="av-mission-size">{size ? `${size} 人` : '—'}</span>
-                    <span className="av-mission-state">
-                      {done ? (result ? '成功' : '失败') : round === game.roundNo ? '待行' : '未至'}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="av-game-card av-quest-panel">
-            <header className="av-panel-head">
-              <div>
-                <span className="av-section-kicker">THE CHRONICLE</span>
-                <h2 className="av-panel-title">任务记录</h2>
-              </div>
-              {game.questHistory && game.questHistory.length > 0 && (
-                <span className="av-count-badge">{game.questHistory.length}</span>
-              )}
-            </header>
-            <TaskHistoryCards game={game} />
-          </section>
-        </aside>
-
-        {/* 中：圆桌 */}
-        <main className="av-game-main">
+        {/* 中：对局桌 */}
+        <div className="relative order-1 min-h-[440px] rounded-2xl border border-night-600 bg-night-800/40 p-2 lg:order-2 lg:min-h-0">
           <GameTable
             players={game.players}
             leaderSeat={game.leaderSeat}
@@ -372,298 +274,39 @@ export default function Game() {
             myRole={myRoleKey}
             visiblePlayers={nightInfo?.visiblePlayers ?? []}
           />
-        </main>
+        </div>
 
-        {/* 右栏：行动 / 音声 / 图鉴 */}
-        <aside className="av-game-col av-game-right">
-          <section
-            className={`av-game-card av-action-panel${isGameOver ? ' is-finished' : ''}${
-              !isMyTurn &&
-              game.phase === 'PROPOSE'
-                ? ' is-waiting'
-                : ''
-            }`}
-          >
-            <header className="av-panel-head">
-              <div>
-                <span className="av-section-kicker">YOUR MOVE</span>
-                <h2 className="av-panel-title">此刻行动</h2>
-              </div>
-              <span className="av-panel-rune">
-                <Icon
-                  name={isGameOver ? 'crown' : game.phase === 'TEAM_VOTE' ? 'users' : 'sword'}
-                  size={17}
-                />
-              </span>
-            </header>
-
-            {isMyTurn && (
-              <div className="av-action-block">
-                <p className="av-action-copy">
-                  你是本轮的<span>圆桌队长</span>，请从 {game.players.length} 位骑士中选出{' '}
-                  <strong>{teamSizeNeeded}</strong> 位远征队员。
-                </p>
-                <div className="av-pick-grid" role="group" aria-label="选择远征队员">
-                  {game.players.map((p) => {
-                    const picked = selectedTeam.includes(p.seat);
-                    return (
-                      <button
-                        key={p.seat}
-                        type="button"
-                        aria-pressed={picked}
-                        onClick={() => toggleTeam(p.seat)}
-                        className={`av-pick-chip${picked ? ' is-active' : ''}${
-                          p.userId === user?.id ? ' is-self' : ''
-                        }`}
-                      >
-                        <span className="av-pick-check">
-                          {picked && <Icon name="check" size={11} />}
-                        </span>
-                        <span>{p.nickname}</span>
-                        {p.seat === game.leaderSeat && (
-                          <Icon name="crown" size={11} className="av-pick-crown" />
-                        )}
-                      </button>
-                    );
-                  })}
+        {/* 右侧栏 */}
+        <div className="order-3 flex flex-col gap-2 lg:min-h-0 lg:overflow-hidden">
+          {/* 身份卡 */}
+          <div className="flex-shrink-0 rounded-xl border border-night-600 bg-night-800 p-3">
+            <h3 className="mb-2 text-xs tracking-wider text-gray-400">我的身份</h3>
+            {displayRole ? (
+              <div className="flex items-center gap-3">
+                <div className="w-20 flex-shrink-0 overflow-hidden rounded-lg border-2 border-gold-500">
+                  <img src={getRoleImage(displayRole)} alt={ROLE_NAME[displayRole]} className="w-full" />
                 </div>
-                <div className="av-pick-foot">
-                  <span>
-                    已选 <strong>{selectedTeam.length}</strong> / {teamSizeNeeded}
-                  </span>
-                  <div className="av-pick-meter" aria-hidden="true">
-                    {Array.from({ length: teamSizeNeeded }, (_, i) => (
-                      <i key={i} className={i < selectedTeam.length ? 'is-on' : ''} />
-                    ))}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="av-btn av-btn-primary av-btn-wide"
-                  disabled={selectedTeam.length !== teamSizeNeeded}
-                  onClick={handlePropose}
-                >
-                  提交远征名单
-                  <Icon name="arrow-right" size={16} />
-                </button>
-              </div>
-            )}
-
-            {game.phase === 'TEAM_VOTE' && mySeat !== null && (
-              <div className="av-action-block">
-                <p className="av-action-copy">
-                  圆桌正在表决这份远征名单，请给出你的裁决。
-                </p>
-                <div className="av-name-pills">
-                  {game.currentTeam.map((s) => (
-                    <span key={s} className="av-name-pill">
-                      <i aria-hidden="true" />
-                      {game.players[s]?.nickname ?? `座位 ${s + 1}`}
-                    </span>
-                  ))}
-                </div>
-                <div className="av-choice-row">
-                  <button
-                    type="button"
-                    disabled={myVote !== null}
-                    className={`av-choice is-approve${myVote === true ? ' is-chosen' : ''}`}
-                    onClick={() => handleVote(true)}
-                  >
-                    <Icon name="check" size={18} />
-                    <span>
-                      <strong>同意</strong>
-                      <small>让远征队出发</small>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={myVote !== null}
-                    className={`av-choice is-reject${myVote === false ? ' is-chosen' : ''}`}
-                    onClick={() => handleVote(false)}
-                  >
-                    <Icon name="x" size={18} />
-                    <span>
-                      <strong>反对</strong>
-                      <small>名单需要重议</small>
-                    </span>
-                  </button>
-                </div>
-                {myVote !== null && (
-                  <p className="av-waiting-note">
-                    <span className="av-pulse-dot" aria-hidden="true" />
-                    已投「{myVote ? '同意' : '反对'}」，静候其他骑士表决…
-                  </p>
-                )}
-              </div>
-            )}
-
-            {game.phase === 'QUEST' && (
-              <div className="av-action-block">
-                {inTeam ? (
-                  <>
-                    <p className="av-action-copy">
-                      {isGoodFaction
-                        ? '你是本次远征队的一员。身为忠臣，你只能投出成功。'
-                        : '你是本次远征队的一员。你可以暗中决定这次任务的结果。'}
-                    </p>
-                    <div className="av-choice-row">
-                      <button
-                        type="button"
-                        disabled={myQuestVote !== null}
-                        className={`av-choice is-quest-success${myQuestVote === true ? ' is-chosen' : ''}`}
-                        onClick={() => handleQuestVote(true)}
-                      >
-                        <Icon name={isGoodFaction ? 'shield' : 'check'} size={18} />
-                        <span>
-                          <strong>成功</strong>
-                          <small>{isGoodFaction ? '忠诚无需多言' : '执行一次成功任务'}</small>
-                        </span>
-                      </button>
-                      {!isGoodFaction && (
-                        <button
-                          type="button"
-                          disabled={myQuestVote !== null}
-                          className={`av-choice is-quest-fail${myQuestVote === false ? ' is-chosen' : ''}`}
-                          onClick={() => handleQuestVote(false)}
-                        >
-                          <Icon name="x" size={18} />
-                          <span>
-                            <strong>失败</strong>
-                            <small>暗中破坏这次任务</small>
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                    {myQuestVote !== null && (
-                      <p className="av-waiting-note">
-                        <span className="av-pulse-dot" aria-hidden="true" />
-                        已投「{myQuestVote ? '成功' : '失败'}」，静候其他队员…
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  <div className="av-waiting-box">
-                    <span className="av-pulse-dot" aria-hidden="true" />
-                    <p>你不在本次远征队中</p>
-                    <small>队员正在迷雾之中执行任务，请等待结果。</small>
-                  </div>
-                )}
-                {questResult && (
+                <div>
+                  <div className="text-lg font-bold">{ROLE_NAME[displayRole]}</div>
                   <div
-                    className={`av-result-toast${questResult.success ? ' is-success' : ' is-fail'}`}
-                    role="status"
+                    className={`text-xs ${displayFaction === 'GOOD' ? 'text-blue-600' : 'text-rose-600'}`}
                   >
-                    <Icon name={questResult.success ? 'check' : 'x'} size={18} />
-                    <div>
-                      <strong>第 {questResult.round} 轮任务{questResult.success ? '成功' : '失败'}</strong>
-                      <small>{questResult.success ? '远征队平安归来' : '远征中出现了破坏者'}</small>
-                    </div>
+                    {displayFaction ? FACTION_NAME[displayFaction] : ''} ·{' '}
+                    {displayFaction === 'GOOD' ? '正义方' : '邪恶方'}
                   </div>
-                )}
-              </div>
-            )}
-
-            {game.phase === 'ASSASSIN' && (
-              <div className="av-action-block">
-                {isAssassin ? (
-                  <>
-                    <p className="av-action-copy">
-                      忠臣已经赢下三次任务。现在，<span>你是刺客</span>——指认梅林，便可逆转结局。
-                    </p>
-                    <div className="av-pick-grid av-target-grid" role="group" aria-label="选择刺杀目标">
-                      {game.players
-                        .filter((p) => p.seat !== mySeat)
-                        .map((p) => (
-                          <button
-                            key={p.seat}
-                            type="button"
-                            className="av-target-chip"
-                            onClick={() => handleAssassinate(p.seat)}
-                          >
-                            <span className="av-target-mark">
-                              <Icon name="eye" size={12} />
-                            </span>
-                            <span>{p.nickname}</span>
-                            <Icon name="sword" size={12} />
-                          </button>
-                        ))}
-                    </div>
-                  </>
-                ) : (
-                  <div className="av-waiting-box">
-                    <span className="av-pulse-dot is-danger" aria-hidden="true" />
-                    <p>刺客正在阴影中寻找梅林</p>
-                    <small>圆桌仍屏息以待，下一步将决定王国的命运。</small>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {game.phase === 'FINISHED' && (
-              <div className="av-action-block">
-                <div className={`av-result-banner${goodWon ? ' is-good' : ' is-evil'}`}>
-                  <span className="av-result-banner-icon">
-                    <Icon name={goodWon ? 'shield' : 'sword'} size={25} />
-                  </span>
-                  <div>
-                    <span className="av-result-banner-kicker">
-                      {goodWon ? 'THE LIGHT PREVAILS' : 'THE SHADOW RULES'}
-                    </span>
-                    <h3>{goodWon ? '忠臣获胜' : '爪牙获胜'}</h3>
+                  <div className="mt-1 text-xs leading-relaxed text-gray-400">
+                    {ROLE_SKILL[displayRole]}
                   </div>
                 </div>
-                <p className="av-action-copy">
-                  {gameOver?.reason?.replace(/坏人/g, '爪牙').replace(/好人/g, '忠臣') ||
-                    (goodWon
-                      ? '远征队守住了圆桌与亚瑟王的王国。'
-                      : '阴影笼罩了王座，莫德雷德的旗帜升起。')}
-                </p>
-                <button
-                  type="button"
-                  className="av-btn av-btn-primary av-btn-wide"
-                  onClick={() => navigate('/lobby')}
-                >
-                  返回大厅
-                  <Icon name="arrow-right" size={16} />
-                </button>
               </div>
+            ) : (
+              <p className="text-sm text-gray-500">等待分配身份…</p>
             )}
+          </div>
 
-            {game.phase === 'PROPOSE' && !isMyTurn && (
-              <div className="av-waiting-box">
-                <span className="av-pulse-dot" aria-hidden="true" />
-                <p>等待圆桌队长挑选远征队员</p>
-                <small>你可以先同其他玩家讨论这份名单。</small>
-              </div>
-            )}
-
-            {(game.phase === 'WAITING' || game.phase === 'NIGHT') && (
-              <div className="av-waiting-box">
-                <span className="av-pulse-dot" aria-hidden="true" />
-                <p>{game.phase === 'NIGHT' ? '夜幕正在辨认忠诚与阴影' : '圆桌正在等待骑士落座'}</p>
-                <small>请留意身份牌与私密信息，准备好迎接下一轮。</small>
-              </div>
-            )}
-
-            {error && (
-              <p className="av-alert" role="alert">
-                <Icon name="x" size={15} />
-                {error}
-              </p>
-            )}
-          </section>
-
-          <section className="av-game-card av-voice-panel">
-            <header className="av-panel-head">
-              <div>
-                <span className="av-section-kicker">ROUNDTABLE VOICE</span>
-                <h2 className="av-panel-title">圆桌音声</h2>
-              </div>
-              <span className={`av-voice-live${voice.micOn ? ' is-live' : ''}`}>
-                <i aria-hidden="true" />
-                {voice.micOn ? '收音中' : '未开麦'}
-              </span>
-            </header>
+          {/* 语音面板 */}
+          <div className="flex-shrink-0 rounded-xl border border-night-600 bg-night-800 p-3">
+            <h3 className="mb-2 text-xs tracking-wider text-gray-400">语音 · 开麦</h3>
             <VoicePanel
               micOn={voice.micOn}
               volume={voice.volume}
@@ -671,19 +314,206 @@ export default function Game() {
               error={voice.error}
               onToggleMic={voice.toggleMic}
             />
-          </section>
+          </div>
 
-          <section className="av-game-card av-gallery-panel">
-            <header className="av-panel-head">
-              <div>
-                <span className="av-section-kicker">THE SEVEN ROLES</span>
-                <h2 className="av-panel-title">角色图鉴</h2>
+          {/* 移动端：任务记录移到「语音 · 开麦」下方；桌面端由上方的左侧栏显示 */}
+          <div className="flex-shrink-0 rounded-xl border border-night-600 bg-night-800 p-3 lg:hidden">
+            <h3 className="mb-2 text-xs tracking-wider text-gray-400">任务记录</h3>
+            <TaskHistoryCards game={game} />
+          </div>
+
+          {/* 操作区 */}
+          <div className="flex-shrink-0 rounded-xl border border-night-600 bg-night-800 p-3">
+            <h3 className="mb-2 text-xs tracking-wider text-gray-400">操作</h3>
+            {isMyTurn && (
+              <div className="flex flex-col gap-2">
+                <p className="text-xs text-gray-400">
+                  你是队长，请选择 {teamSizeNeeded} 名队员
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {game.players.map((p) => (
+                    <button
+                      key={p.seat}
+                      type="button"
+                      onClick={() => toggleTeam(p.seat)}
+                      className={`rounded-lg border px-2 py-1 text-xs transition
+                        ${selectedTeam.includes(p.seat)
+                          ? 'border-emerald-400 bg-emerald-400/20 text-emerald-600'
+                          : 'border-night-600 bg-night-700 text-gray-200 hover:border-gold-400'}`}
+                    >
+                      {p.nickname}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="btn-primary w-full"
+                  disabled={selectedTeam.length !== teamSizeNeeded}
+                  onClick={handlePropose}
+                >
+                  提交名单
+                </button>
               </div>
-              <span className="av-panel-note">点击查看技能</span>
-            </header>
+            )}
+
+            {game.phase === 'TEAM_VOTE' && mySeat !== null && (
+              <div className="flex flex-col gap-2">
+                <p className="text-xs text-gray-400">对当前名单投票</p>
+                <div className="flex gap-1.5">
+                  {game.currentTeam.map((s) => (
+                    <span key={s} className="rounded bg-night-700 px-2 py-1 text-xs">
+                      {game.players[s]?.nickname}
+                    </span>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={myVote !== null}
+                    className={`flex-1 rounded-lg py-2 font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                      myVote === true
+                        ? 'bg-blue-700 ring-2 ring-blue-300'
+                        : 'bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400'
+                    }`}
+                    onClick={() => handleVote(true)}
+                  >
+                    同意
+                  </button>
+                  <button
+                    type="button"
+                    disabled={myVote !== null}
+                    className={`flex-1 rounded-lg py-2 font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                      myVote === false
+                        ? 'bg-red-700 ring-2 ring-red-300'
+                        : 'bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400'
+                    }`}
+                    onClick={() => handleVote(false)}
+                  >
+                    反对
+                  </button>
+                </div>
+                {myVote !== null && (
+                  <p className="text-center text-xs text-gray-400">
+                    已投「{myVote ? '同意' : '反对'}」，等待其他玩家…
+                  </p>
+                )}
+              </div>
+            )}
+
+            {game.phase === 'QUEST' && inTeam && (
+              <div className="flex flex-col gap-2">
+                <p className="text-xs text-gray-400">
+                  {isGoodFaction
+                    ? '你是本队成员，忠臣只能投成功'
+                    : '你是本队成员，请投任务票（成功或失败）'}
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={myQuestVote !== null}
+                    className={`flex flex-1 items-center justify-center gap-1 rounded-lg py-2 font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                      myQuestVote === true
+                        ? 'bg-emerald-700 ring-2 ring-emerald-300'
+                        : 'bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400'
+                    }`}
+                    onClick={() => handleQuestVote(true)}
+                  >
+                    <span className="text-lg leading-none">✓</span> 成功
+                  </button>
+                  {!isGoodFaction && (
+                    <button
+                      type="button"
+                      disabled={myQuestVote !== null}
+                      className={`flex flex-1 items-center justify-center gap-1 rounded-lg py-2 font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                        myQuestVote === false
+                          ? 'bg-red-700 ring-2 ring-red-300'
+                          : 'bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400'
+                      }`}
+                      onClick={() => handleQuestVote(false)}
+                    >
+                      <span className="text-lg leading-none">✗</span> 失败
+                    </button>
+                  )}
+                </div>
+                {myQuestVote !== null && (
+                  <p className="text-center text-xs text-gray-400">
+                    已投「{myQuestVote ? '成功' : '失败'}」，等待其他队员…
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* 任务结果即时提示 */}
+            {questResult && (
+              <div
+                className={`mt-2 flex items-center justify-center gap-2 rounded-lg border p-2 ${
+                  questResult.success
+                    ? 'border-emerald-400 bg-emerald-400/10'
+                    : 'border-red-400 bg-red-400/10'
+                }`}
+              >
+                <span
+                  className={`text-lg font-bold ${questResult.success ? 'text-emerald-600' : 'text-rose-600'}`}
+                >
+                  {questResult.success ? '✓' : '✗'}
+                </span>
+                <span className={`text-sm font-semibold ${questResult.success ? 'text-emerald-600' : 'text-rose-600'}`}>
+                  第 {questResult.round} 轮任务{questResult.success ? '成功' : '失败'}
+                </span>
+              </div>
+            )}
+
+            {game.phase === 'ASSASSIN' && isAssassin && (
+              <div className="flex flex-col gap-2">
+                <p className="text-xs text-gray-400">你是刺客，选择要刺杀的目标</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {game.players
+                    .filter((p) => p.seat !== mySeat)
+                    .map((p) => (
+                      <button
+                        key={p.seat}
+                        type="button"
+                        className="rounded-lg border border-red-500/50 bg-night-700 px-2 py-1 text-xs text-rose-600 hover:border-red-400"
+                        onClick={() => handleAssassinate(p.seat)}
+                      >
+                        {p.nickname}
+                      </button>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {game.phase === 'FINISHED' && (
+              <div className="flex flex-col gap-2">
+                <div className="text-lg font-bold text-gold-400">
+                  {game.winner === 'GOOD' ? '忠臣获胜' : '爪牙获胜'}
+                </div>
+                <p className="text-xs text-gray-300">
+                  {gameOver?.reason?.replace(/坏人/g, '爪牙').replace(/好人/g, '忠臣')}
+                </p>
+                <button type="button" className="btn-primary w-full" onClick={() => navigate('/lobby')}>
+                  返回大厅
+                </button>
+              </div>
+            )}
+
+            {!isMyTurn &&
+              game.phase !== 'TEAM_VOTE' &&
+              game.phase !== 'QUEST' &&
+              game.phase !== 'ASSASSIN' &&
+              game.phase !== 'FINISHED' && (
+                <p className="text-xs text-gray-500">等待其他玩家操作…</p>
+              )}
+
+            {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
+          </div>
+
+          {/* 角色图鉴（分页） */}
+          <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-night-600 bg-night-800 p-3">
+            <h3 className="mb-2 text-xs tracking-wider text-gray-400">角色图鉴 · 点击查看技能</h3>
             <RoleGallery myRole={myRoleKey} />
-          </section>
-        </aside>
+          </div>
+        </div>
       </div>
     </div>
   );

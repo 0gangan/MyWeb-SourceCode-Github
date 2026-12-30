@@ -129,10 +129,10 @@ const live = computed(() => room.value?.status === 'LIVE')
 <style scoped>
 .room-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
 .room-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-.meta-text { color: var(--muted); font-size: 12.5px; }
-.meta-slug { color: #a1a1aa; font-size: 11.5px; }
+.meta-text { color: #000; font-size: 12.5px; }
+.meta-slug { color: #000; font-size: 11.5px; }
 .room-head h1 { margin: 0 0 8px; font-size: clamp(24px, 3.2vw, 30px); line-height: 1.25; font-weight: 650; letter-spacing: -0.01em; }
-.room-desc { max-width: 760px; margin: 0; color: var(--muted); font-size: 14px; white-space: pre-wrap; }
+.room-desc { max-width: 760px; margin: 0; color: #000; font-size: 14px; white-space: pre-wrap; }
 
 /* 观看页比列表页更宽：播放区接近旧 LiveWeb 的大小（2560×1600 源在 762px 的框里会显得小/软） */
 .room-page { width: min(1360px, 100%); }

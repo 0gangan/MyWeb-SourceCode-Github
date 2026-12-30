@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { RoleKey } from '../types';
 import { getRoleImage, ROLE_NAME, ROLE_SKILL, FACTION_NAME, roleFaction } from '../utils/roles';
-import { Icon } from './Ui';
 
 const ALL_ROLES: RoleKey[] = [
   'MERLIN',
@@ -21,26 +20,19 @@ interface RoleGalleryProps {
 }
 
 export default function RoleGallery({ myRole }: RoleGalleryProps) {
-  const [page, setPage] = useState(() => {
-    const index = myRole ? ALL_ROLES.indexOf(myRole) : -1;
-    return index >= PAGE_SIZE ? Math.floor(index / PAGE_SIZE) : 0;
-  });
+  const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<RoleKey | null>(null);
   const totalPages = Math.ceil(ALL_ROLES.length / PAGE_SIZE);
   const start = page * PAGE_SIZE;
   const visible = ALL_ROLES.slice(start, start + PAGE_SIZE);
+
   const selectedFaction = selected ? roleFaction(selected) : null;
 
-  const turnPage = (next: number) => {
-    setPage(next);
-    setSelected(null);
-  };
-
   return (
-    <div className="av-gallery">
-      <div className="av-gallery-grid">
+    <div className="flex h-full flex-col">
+      <div className="grid flex-1 grid-cols-4 gap-2">
         {visible.map((role) => {
-          const good = roleFaction(role) === 'GOOD';
+          const good = role === 'MERLIN' || role === 'PERCIVAL' || role === 'SERVANT';
           const isSelected = selected === role;
           const isMine = myRole === role;
           return (
@@ -49,76 +41,78 @@ export default function RoleGallery({ myRole }: RoleGalleryProps) {
               type="button"
               onClick={() => setSelected(isSelected ? null : role)}
               title={ROLE_SKILL[role]}
-              aria-pressed={isSelected}
-              className={`av-gallery-card${good ? ' is-good' : ' is-evil'}${isSelected ? ' is-selected' : ''}${isMine ? ' is-mine' : ''}`}
+              className={`flex flex-col items-center rounded-lg border p-1 text-center transition
+                ${isSelected
+                  ? 'border-gold-500 bg-night-700'
+                  : isMine
+                    ? 'border-emerald-400/70 bg-night-800'
+                    : 'border-night-600 bg-night-800 hover:border-gold-400'}`}
             >
-              <span className="av-gallery-art">
+              <div
+                className={`w-full overflow-hidden rounded-md border ${good ? 'border-blue-400/70' : 'border-red-400/70'}`}
+              >
                 <img
                   src={getRoleImage(role)}
                   alt={ROLE_NAME[role]}
+                  className="w-full select-none"
                   draggable={false}
                 />
-                {isMine && <span className="av-gallery-mine">你</span>}
-              </span>
-              <span className="av-gallery-name">{ROLE_NAME[role]}</span>
+              </div>
+              <div className="mt-1 truncate text-[10px] text-gray-200">{ROLE_NAME[role]}</div>
+              <div className={`text-[9px] ${good ? 'text-blue-600' : 'text-rose-600'}`}>
+                {FACTION_NAME[good ? 'GOOD' : 'EVIL']}
+              </div>
             </button>
           );
         })}
       </div>
 
-      <div className={`av-gallery-detail${selected ? ' is-open' : ''}`} aria-live="polite">
-        {selected && selectedFaction ? (
-          <>
-            <div className="av-gallery-detail-art">
-              <img src={getRoleImage(selected)} alt="" draggable={false} />
+      {/* 选中角色技能详情 */}
+      {selected && selectedFaction && (
+        <div className="mt-2 flex items-center gap-2 rounded-lg bg-night-900/60 p-2">
+          <div className="w-10 flex-shrink-0 overflow-hidden rounded-md border border-gold-500">
+            <img src={getRoleImage(selected)} alt={ROLE_NAME[selected]} className="w-full" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-gray-100">
+              {ROLE_NAME[selected]}
+              <span
+                className={`ml-1 text-[10px] ${selectedFaction === 'GOOD' ? 'text-blue-600' : 'text-rose-600'}`}
+              >
+                {FACTION_NAME[selectedFaction]}
+              </span>
             </div>
-            <div className="av-gallery-detail-copy">
-              <div className="av-gallery-detail-head">
-                <strong>{ROLE_NAME[selected]}</strong>
-                <span className={`av-faction-chip is-${selectedFaction === 'GOOD' ? 'good' : 'evil'}`}>
-                  {FACTION_NAME[selectedFaction]}
-                </span>
-              </div>
-              <p>{ROLE_SKILL[selected]}</p>
+            <div className="text-[10px] leading-relaxed text-gray-400">
+              {ROLE_SKILL[selected]}
             </div>
-          </>
-        ) : (
-          <p className="av-gallery-hint">
-            <Icon name="eye" size={14} />
-            点击任意牌面，查看角色技能
-          </p>
-        )}
-      </div>
+          </div>
+        </div>
+      )}
 
       {totalPages > 1 && (
-        <div className="av-gallery-nav">
+        <div className="mt-2 flex items-center justify-center gap-3">
           <button
             type="button"
-            className="av-gallery-arrow"
+            className="btn-secondary px-2 py-1 text-xs"
             disabled={page === 0}
-            onClick={() => turnPage(page - 1)}
-            aria-label="上一页角色"
+            onClick={() => setPage((p) => p - 1)}
           >
-            <Icon name="chevron-left" size={15} />
-            <span>上一页</span>
+            ‹ 上一页
           </button>
-          <span className="av-gallery-page">
-            <i className={page === 0 ? 'is-on' : ''} />
-            <i className={page === 1 ? 'is-on' : ''} />
-            <span>{page + 1} / {totalPages}</span>
+          <span className="text-xs text-gray-400">
+            {page + 1} / {totalPages}
           </span>
           <button
             type="button"
-            className="av-gallery-arrow"
+            className="btn-secondary px-2 py-1 text-xs"
             disabled={page >= totalPages - 1}
-            onClick={() => turnPage(page + 1)}
-            aria-label="下一页角色"
+            onClick={() => setPage((p) => p + 1)}
           >
-            <span>下一页</span>
-            <Icon name="chevron-right" size={15} />
+            下一页 ›
           </button>
         </div>
       )}
     </div>
   );
 }
+

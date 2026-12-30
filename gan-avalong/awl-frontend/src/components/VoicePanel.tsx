@@ -1,5 +1,3 @@
-import { Icon } from './Ui';
-
 interface VoicePanelProps {
   micOn: boolean;
   volume: number;
@@ -16,57 +14,44 @@ export default function VoicePanel({
   onToggleMic,
 }: VoicePanelProps) {
   return (
-    <div className="av-voice">
+    <div className="flex flex-col gap-2">
       <button
         type="button"
         onClick={onToggleMic}
-        aria-pressed={micOn}
-        className={`av-voice-button${micOn ? ' is-on' : ''}`}
+        className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 font-semibold transition
+          ${micOn
+            ? 'border-blue-400 bg-gradient-to-r from-blue-600 to-blue-500 text-white'
+            : 'border-night-600 bg-night-700 text-gray-200 hover:border-gold-400'}`}
       >
-        <span className="av-voice-icon" aria-hidden="true">
-          <Icon name={micOn ? 'mic' : 'mic-off'} size={17} />
-        </span>
-        <span className="av-voice-copy">
-          <strong>{micOn ? '麦克风已开启' : '开启麦克风'}</strong>
-          <small>{micOn ? '点击关闭 · 正在收音' : '进入圆桌发言'}</small>
-        </span>
-        <span className="av-voice-switch" aria-hidden="true">
-          <i />
-        </span>
+        <span
+          className={`h-2 w-2 rounded-full ${micOn ? 'animate-pulse bg-white' : 'bg-gray-500'}`}
+        />
+        {micOn ? '麦克风已开启（点击关闭）' : '开启麦克风'}
       </button>
 
-      <div className="av-volume-row">
-        <Icon name="volume" size={14} />
+      <div className="h-2 overflow-hidden rounded-full bg-night-900">
         <div
-          className="av-volume-track"
-          role="meter"
-          aria-label="麦克风音量"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.max(0, Math.min(100, Math.round(volume)))}
-        >
-          <span style={{ width: `${Math.max(0, Math.min(100, volume))}%` }} />
-        </div>
-        <span className="av-volume-value">{Math.round(volume)}</span>
+          className="h-full bg-gradient-to-r from-emerald-400 via-gold-400 to-red-400 transition-all duration-100"
+          style={{ width: `${volume}%` }}
+        />
       </div>
 
-      <div className="av-speaking-row">
+      <div className="flex min-h-6 flex-wrap gap-1.5">
         {speakingNames.length === 0 ? (
-          <span className="av-speaking-empty">
-            <i aria-hidden="true" />
-            暂无玩家开麦
-          </span>
+          <span className="text-[11px] text-gray-500">暂无玩家开麦</span>
         ) : (
           speakingNames.map((name) => (
-            <span key={name} className="av-speaking-pill">
-              <i aria-hidden="true" />
+            <span
+              key={name}
+              className="rounded-full border border-emerald-400 px-2 py-0.5 text-[11px] text-emerald-600"
+            >
               {name}
             </span>
           ))
         )}
       </div>
 
-      {error && <p className="av-inline-error">{error}</p>}
+      {error && <p className="text-[11px] text-rose-600">{error}</p>}
     </div>
   );
 }

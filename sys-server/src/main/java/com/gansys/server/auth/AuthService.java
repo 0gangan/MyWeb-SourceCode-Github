@@ -63,7 +63,7 @@ public class AuthService {
             throw new ApiException(HttpStatus.CONFLICT, "用户名已被占用");
         }
         try {
-            return users.insert(username, passwordEncoder.encode(req.getPassword()), null, "USER");
+            return users.insert(username, passwordEncoder.encode(req.getPassword()), "USER");
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "用户名已被占用");
         }
@@ -101,6 +101,18 @@ public class AuthService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "当前密码不正确");
         }
         users.updatePasswordHash(current.getId(), passwordEncoder.encode(newPassword));
+        return users.findById(current.getId()).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "登录已失效"));
+    }
+
+    @Transactional
+    public UserRow changeAvatar(UserRow current, byte[] avatar) {
+        users.updateAvatar(current.getId(), avatar);
+        return users.findById(current.getId()).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "登录已失效"));
+    }
+
+    @Transactional
+    public UserRow resetAvatar(UserRow current) {
+        users.clearAvatar(current.getId());
         return users.findById(current.getId()).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "登录已失效"));
     }
 

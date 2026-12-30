@@ -209,7 +209,7 @@ async function createRoom() {
 .empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 56px 20px; color: var(--muted); text-align: center; }
 .empty h2 { margin: 4px 0 0; color: var(--text); font-size: 18px; }
 .empty p { margin: 0; font-size: 13px; }
-.foot-note { margin: 24px 0 0; text-align: center; color: #a1a1aa; font-size: 12px; }
+.foot-note { margin: 24px 0 0; text-align: center; color: #000; font-size: 12px; }
 
 @media (max-width: 720px) {
   .hero { flex-direction: column; align-items: flex-start; }

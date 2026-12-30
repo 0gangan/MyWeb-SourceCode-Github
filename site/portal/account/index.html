@@ -19,10 +19,7 @@
     html, body { min-height: 100%; }
     body {
         min-height: 100vh;
-        background:
-            radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.055), transparent 30%),
-            radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.045), transparent 30%),
-            var(--bg);
+        background: #000000 url("../assets/gan-bg.png") center / cover no-repeat fixed;
         color: var(--text);
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
         -webkit-font-smoothing: antialiased;
@@ -42,7 +39,7 @@
         border-radius: 10px;
         border: 1px solid var(--border);
         background: rgba(255, 255, 255, 0.55);
-        color: var(--muted);
+        color: var(--text);
         font-size: 13px;
         backdrop-filter: blur(10px);
         transition: color 0.15s, border-color 0.15s, background 0.15s;
@@ -66,7 +63,6 @@
     }
     .eyebrow::before { content: ""; width: 24px; height: 1px; background: #a1a1aa; }
     h1 { font-size: clamp(38px, 6vw, 54px); line-height: 1.08; font-weight: 650; letter-spacing: -0.03em; margin-bottom: 12px; }
-    .sub { color: var(--muted); font-size: 14px; line-height: 1.8; max-width: 580px; }
 
     .panel {
         margin-top: 28px;
@@ -161,20 +157,24 @@
     .form-footer a { color: var(--blue); }
     .form-footer a:hover { text-decoration: underline; }
 
-    .member-top { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+    .member-top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 22px; }
     .avatar {
+        position: relative;
         width: 56px;
         height: 56px;
         flex: 0 0 56px;
         display: grid;
         place-items: center;
         border-radius: 17px;
+        overflow: hidden;
         color: #fff;
         background: linear-gradient(135deg, #2563eb, #60a5fa);
         box-shadow: 0 10px 24px rgba(37, 99, 235, 0.2);
         font-size: 24px;
         font-weight: 650;
     }
+    .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+    .member-info { min-width: 0; }
     .member-hello { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
     .member-name { font-size: 24px; line-height: 1.2; font-weight: 650; overflow-wrap: anywhere; }
     .badge {
@@ -189,6 +189,8 @@
         font-weight: 600;
         letter-spacing: 0.03em;
     }
+    .avatar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+    .avatar-message { margin-top: 2px; }
 
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
     .card { padding: 20px; border-radius: 16px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.65); }
@@ -198,10 +200,6 @@
     .card .message { min-height: 0; }
     .form-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
-    .sites { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--muted); font-size: 13px; }
-    .sites span { font-size: 12px; color: #a1a1aa; }
-    .sites a { color: var(--blue); }
-    .sites a:hover { text-decoration: underline; }
 
     .logout-row { margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
     .logout-row .hint { margin: 0; max-width: 450px; }
@@ -209,11 +207,161 @@
     .boot-error { text-align: center; }
     .boot-error p { color: var(--danger); font-size: 13px; margin-bottom: 14px; }
 
+    .crop-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(15, 23, 42, 0.55);
+        backdrop-filter: blur(4px);
+    }
+    .crop-card {
+        width: min(680px, 100%);
+        max-height: calc(100vh - 32px);
+        overflow: auto;
+        padding: 22px;
+        border-radius: 20px;
+        background: #fff;
+        box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+    }
+    .crop-title { font-size: 19px; font-weight: 650; margin-bottom: 4px; }
+    .crop-desc { color: var(--muted); font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
+    .crop-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px;
+        border-radius: 14px;
+        background: #f4f4f5;
+    }
+    .crop-stage {
+        position: relative;
+        flex: 0 0 auto;
+        overflow: hidden;
+        border-radius: 10px;
+        background: #111827;
+        cursor: crosshair;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+    .crop-stage img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        user-select: none;
+        -webkit-user-drag: none;
+    }
+    .crop-selection {
+        position: absolute;
+        box-sizing: border-box;
+        border: 2px solid #fff;
+        border-radius: 8px;
+        background-image:
+            linear-gradient(to right, transparent calc(100% - 1px), rgba(255, 255, 255, 0.38) 0),
+            linear-gradient(to bottom, transparent calc(100% - 1px), rgba(255, 255, 255, 0.38) 0);
+        background-size: 33.333% 33.333%;
+        box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.58), 0 0 0 1px rgba(15, 23, 42, 0.4);
+        cursor: move;
+        touch-action: none;
+    }
+    .crop-handle {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: nwse-resize;
+        touch-action: none;
+    }
+    .crop-handle::after {
+        content: "";
+        position: absolute;
+        right: 5px;
+        bottom: 5px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        border: 3px solid var(--blue);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);
+    }
+    .crop-message { margin-top: 10px; min-height: 0; }
+    .crop-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-top: 4px;
+    }
+    .crop-preview-box { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+    .crop-preview-canvas {
+        display: block;
+        width: 56px;
+        height: 56px;
+        border-radius: 17px;
+        background: #fff;
+        box-shadow: 0 8px 18px rgba(37, 99, 235, 0.16);
+    }
+    .crop-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+
+    @media (min-width: 760px) {
+        .back { top: clamp(12px, 2vh, 22px); padding: 7px 12px; }
+        .page {
+            width: min(940px, 100%);
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: clamp(14px, 2.4vh, 28px) clamp(20px, 4vw, 34px) clamp(12px, 2vh, 24px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        header { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: clamp(8px, 1.4vh, 14px); }
+        .eyebrow { margin-bottom: 0; margin-right: 33px; flex: 0 0 auto; order: 2; }
+        h1 { margin-bottom: 0; margin-left: 33px; font-size: clamp(26px, 3.2vw, 38px); line-height: 1.1; order: 1; }
+        .panel { margin-top: 0; padding: clamp(15px, 2.3vh, 24px) clamp(20px, 2vw, 28px); border-radius: 20px; }
+        .tabs { margin-bottom: 14px; }
+        .form { gap: 12px; }
+        .input { height: clamp(36px, 4.8vh, 42px); padding: 0 12px; border-radius: 10px; font-size: 13.5px; }
+        .btn { min-height: 38px; }
+        .btn-sm { min-height: 32px; padding: 5px 12px; font-size: 13px; }
+        .message { min-height: 0; font-size: 12.5px; line-height: 1.45; }
+        .message:empty { display: none; }
+        .form-footer { margin-top: 12px; }
+        .member-top { align-items: center; gap: 14px; margin-bottom: clamp(10px, 1.6vh, 16px); }
+        .avatar { width: 50px; height: 50px; flex: 0 0 50px; border-radius: 15px; font-size: 22px; }
+        .member-info { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 4px; }
+        .member-hello { margin-bottom: 0; flex: 0 0 auto; }
+        .member-name { font-size: 22px; line-height: 1.2; }
+        .badge { margin-top: 0; flex: 0 0 auto; }
+        .avatar-actions { margin-top: 0; margin-left: auto; gap: 6px; flex-wrap: nowrap; }
+        .avatar-message { flex-basis: 100%; margin-top: 0; }
+        .grid { gap: 14px; }
+        .card { padding: 13px 15px; border-radius: 14px; }
+        .card h2 { font-size: 15px; margin-bottom: 3px; }
+        .card-desc { font-size: 12px; line-height: 1.5; margin-bottom: 8px; }
+        .card .form { gap: 7px; }
+        .field-label { margin-bottom: 3px; font-size: 12px; }
+        .logout-row { margin-top: clamp(8px, 1.4vh, 14px); gap: 10px; }
+        .logout-row .hint { font-size: 12px; }
+    }
+
     @media (max-width: 700px) {
         .page { padding-top: 76px; }
         .panel { padding: 21px 18px; border-radius: 18px; }
         .grid { grid-template-columns: 1fr; }
         .card { padding: 18px; }
+        .crop-modal { padding: 10px; }
+        .crop-card { padding: 16px; border-radius: 16px; }
+        .crop-footer { align-items: flex-start; }
     }
 </style>
 </head>
@@ -225,7 +373,6 @@
     <header>
         <div class="eyebrow">GANSYS ACCOUNT</div>
         <h1>账号中心</h1>
-        <p class="sub">一个账号，通行直播、阿瓦隆与中国象棋。登录后会回到你刚才打开的页面。</p>
     </header>
 
     <section id="loading" class="panel loading" aria-live="polite">正在确认登录状态…</section>
@@ -280,10 +427,16 @@
     <section id="member" class="panel" hidden>
         <div class="member-top">
             <div class="avatar" id="member-avatar" aria-hidden="true">G</div>
-            <div>
+            <div class="member-info">
                 <p class="member-hello">欢迎回来</p>
                 <h2 class="member-name" id="member-name"></h2>
                 <span class="badge">全站统一账号</span>
+                <div class="avatar-actions">
+                    <button id="avatar-btn" class="btn btn-primary btn-sm" type="button">更换头像</button>
+                    <button id="avatar-reset" class="btn btn-ghost btn-sm" type="button" hidden>恢复默认</button>
+                    <input id="avatar-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                </div>
+                <p id="avatar-message" class="message avatar-message" aria-live="polite"></p>
             </div>
         </div>
 
@@ -327,20 +480,38 @@
             </section>
         </div>
 
-        <div class="sites">
-            <span>前往</span>
-            <a href="/ganlive/">Gan Live →</a>
-            <a href="/avalon/">阿瓦隆 →</a>
-            <a href="/xiangqi/">中国象棋 →</a>
-            <a href="/games/">全部游戏 →</a>
-        </div>
-
         <div class="logout-row">
             <p class="hint">在公共设备上使用完，记得退出登录。</p>
             <button id="logout-btn" class="btn btn-ghost btn-sm" type="button">退出登录</button>
         </div>
     </section>
 </main>
+
+<div id="avatar-modal" class="crop-modal" role="dialog" aria-modal="true" aria-labelledby="avatar-modal-title" hidden>
+    <div class="crop-card">
+        <h2 id="avatar-modal-title" class="crop-title">裁剪头像</h2>
+        <p class="crop-desc">在图片上拖动框选头像区域，也可拖动方框移动位置、拖动右下角圆点调整大小。</p>
+        <div id="avatar-crop-wrap" class="crop-wrap">
+            <div id="avatar-stage" class="crop-stage">
+                <img id="avatar-crop-img" alt="待裁剪的头像原图" draggable="false">
+                <div id="avatar-selection" class="crop-selection">
+                    <button id="avatar-crop-handle" class="crop-handle" type="button" aria-label="拖动调整选区大小"></button>
+                </div>
+            </div>
+        </div>
+        <p id="avatar-crop-message" class="message error crop-message" aria-live="polite"></p>
+        <div class="crop-footer">
+            <div class="crop-preview-box">
+                <canvas id="avatar-crop-preview" class="crop-preview-canvas" width="56" height="56" aria-hidden="true"></canvas>
+                <span>头像预览</span>
+            </div>
+            <div class="crop-actions">
+                <button id="avatar-crop-cancel" class="btn btn-ghost btn-sm" type="button">取消</button>
+                <button id="avatar-crop-confirm" class="btn btn-primary btn-sm" type="button">上传头像</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script>
 (function () {
@@ -363,10 +534,16 @@
     let mode = params.get('mode') === 'register' ? 'register' : 'login';
     let user = null;
     let submitting = false;
+    let cropUploading = false;
+    const AVATAR_SIZE = 256;
+    const AVATAR_MAX_INPUT = 10 * 1024 * 1024;
+    const AVATAR_MIN_CROP = 0.12;
+    const crop = { img: null, url: '', displayW: 0, displayH: 0, x: 0, y: 0, size: 0, drag: null };
+    const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
     function sys(path, options) {
         const init = Object.assign({ method: 'GET', credentials: 'same-origin', headers: {} }, options || {});
-        if (init.body !== undefined) {
+        if (init.body !== undefined && !(init.body instanceof FormData)) {
             init.headers = Object.assign({}, init.headers, { 'Content-Type': 'application/json' });
         }
         return fetch('/api/sys' + path, init).then(async (res) => {
@@ -431,12 +608,179 @@
         }
     }
 
+    function renderAvatar() {
+        const holder = $('member-avatar');
+        const name = user && user.username ? user.username.trim() : '';
+        const initial = (Array.from(name)[0] || 'G').toUpperCase();
+        holder.replaceChildren(document.createTextNode(initial));
+        if (user && user.avatar) {
+            const img = document.createElement('img');
+            img.alt = '';
+            img.decoding = 'async';
+            img.addEventListener('error', () => img.remove());
+            img.src = user.avatar;
+            holder.appendChild(img);
+        }
+        $('avatar-reset').hidden = !(user && user.avatar);
+    }
+
+    function cropMinSize() {
+        return Math.max(32, Math.round(Math.min(crop.displayW, crop.displayH) * AVATAR_MIN_CROP));
+    }
+
+    function cropSourceRect() {
+        const img = crop.img;
+        const scaleX = img.naturalWidth / crop.displayW;
+        const scaleY = img.naturalHeight / crop.displayH;
+        const sx = crop.x * scaleX;
+        const sy = crop.y * scaleY;
+        const side = Math.max(1, Math.min(
+            crop.size * scaleX,
+            crop.size * scaleY,
+            img.naturalWidth - sx,
+            img.naturalHeight - sy
+        ));
+        return { sx, sy, side };
+    }
+
+    function renderCropPreview() {
+        const canvas = $('avatar-crop-preview');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (!crop.img || !crop.displayW || !crop.displayH) return;
+        const { sx, sy, side } = cropSourceRect();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(crop.img, sx, sy, side, side, 0, 0, canvas.width, canvas.height);
+    }
+
+    function applyCropSelection() {
+        const selection = $('avatar-selection');
+        selection.style.left = crop.x + 'px';
+        selection.style.top = crop.y + 'px';
+        selection.style.width = crop.size + 'px';
+        selection.style.height = crop.size + 'px';
+        renderCropPreview();
+    }
+
+    function layoutCropStage(preserveSelection) {
+        const img = crop.img;
+        if (!img || $('avatar-modal').hidden) return;
+        const nw = img.naturalWidth;
+        const nh = img.naturalHeight;
+        if (!nw || !nh) return;
+        const wrap = $('avatar-crop-wrap');
+        const style = window.getComputedStyle(wrap);
+        const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+        const availW = Math.max(120, wrap.clientWidth - padX);
+        const availH = Math.max(120, Math.min(440, Math.max(200, window.innerHeight * 0.5)) - padY);
+        const scale = Math.min(availW / nw, availH / nh, 3);
+        const prevW = crop.displayW;
+        crop.displayW = Math.max(40, Math.round(nw * scale));
+        crop.displayH = Math.max(40, Math.round(nh * scale));
+        $('avatar-stage').style.width = crop.displayW + 'px';
+        $('avatar-stage').style.height = crop.displayH + 'px';
+        const maxSize = Math.min(crop.displayW, crop.displayH);
+        if (preserveSelection && prevW > 0) {
+            const ratio = crop.displayW / prevW;
+            crop.size = clamp(Math.round(crop.size * ratio), cropMinSize(), maxSize);
+            crop.x = clamp(Math.round(crop.x * ratio), 0, crop.displayW - crop.size);
+            crop.y = clamp(Math.round(crop.y * ratio), 0, crop.displayH - crop.size);
+        } else {
+            crop.size = Math.round(maxSize * 0.8);
+            crop.x = Math.round((crop.displayW - crop.size) / 2);
+            crop.y = Math.round((crop.displayH - crop.size) / 2);
+        }
+        applyCropSelection();
+    }
+
+    function openAvatarCrop(file) {
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const probe = new Image();
+            probe.onload = () => {
+                if (!probe.naturalWidth || !probe.naturalHeight) {
+                    URL.revokeObjectURL(url);
+                    reject(new Error('图片尺寸无效，请换一张试试'));
+                    return;
+                }
+                if (crop.url) URL.revokeObjectURL(crop.url);
+                crop.img = probe;
+                crop.url = url;
+                crop.displayW = 0;
+                crop.displayH = 0;
+                crop.drag = null;
+                $('avatar-crop-img').src = url;
+                setMessage($('avatar-crop-message'), '', '');
+                $('avatar-crop-confirm').disabled = false;
+                $('avatar-crop-cancel').disabled = false;
+                $('avatar-crop-confirm').textContent = '上传头像';
+                $('avatar-modal').hidden = false;
+                document.body.style.overflow = 'hidden';
+                layoutCropStage(false);
+                $('avatar-crop-confirm').focus();
+                resolve();
+            };
+            probe.onerror = () => {
+                URL.revokeObjectURL(url);
+                reject(new Error('图片无法读取，请换一张试试'));
+            };
+            probe.src = url;
+        });
+    }
+
+    function closeAvatarCrop() {
+        crop.drag = null;
+        if (crop.url) {
+            URL.revokeObjectURL(crop.url);
+            crop.url = '';
+        }
+        crop.img = null;
+        $('avatar-crop-img').removeAttribute('src');
+        $('avatar-modal').hidden = true;
+        document.body.style.overflow = '';
+        setMessage($('avatar-crop-message'), '', '');
+    }
+
+    function cropPointerPos(event) {
+        const rect = $('avatar-stage').getBoundingClientRect();
+        if (!rect.width || !rect.height || !crop.displayW || !crop.displayH) return null;
+        return {
+            x: (event.clientX - rect.left) * crop.displayW / rect.width,
+            y: (event.clientY - rect.top) * crop.displayH / rect.height
+        };
+    }
+
+    async function makeAvatarBlob() {
+        const img = crop.img;
+        if (!img || !crop.displayW || !crop.displayH) {
+            throw new Error('请先选择图片');
+        }
+        const { sx, sy, side } = cropSourceRect();
+        if (!(side > 0)) {
+            throw new Error('选区无效，请重新框选');
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = AVATAR_SIZE;
+        canvas.height = AVATAR_SIZE;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('当前浏览器不支持图片处理');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+        return new Promise((resolve, reject) => {
+            canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('图片处理失败，请换一张试试')), 'image/png');
+        });
+    }
+
     function showMember() {
         $('loading').hidden = true;
         $('guest').hidden = true;
         $('member').hidden = false;
         $('member-name').textContent = user.username;
-        $('member-avatar').textContent = (user.username || 'G').trim().slice(0, 1).toUpperCase();
+        renderAvatar();
         $('account-username').value = user.username;
         document.title = user.username + ' · 账号中心';
     }
@@ -582,6 +926,193 @@
             submitting = false;
             btn.disabled = false;
             btn.textContent = '修改密码';
+        }
+    });
+
+    $('avatar-btn').addEventListener('click', () => {
+        if (submitting || !$('avatar-modal').hidden) return;
+        $('avatar-input').click();
+    });
+
+    $('avatar-input').addEventListener('change', async (event) => {
+        const input = event.target;
+        const file = input.files && input.files[0];
+        input.value = '';
+        if (!file || submitting) return;
+        const message = $('avatar-message');
+        setMessage(message, '', '');
+        if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
+            setMessage(message, '仅支持 JPG / PNG / WebP / GIF 图片', 'error');
+            return;
+        }
+        if (file.size > AVATAR_MAX_INPUT) {
+            setMessage(message, '图片不能超过 10 MB', 'error');
+            return;
+        }
+        submitting = true;
+        $('avatar-btn').disabled = true;
+        $('avatar-reset').disabled = true;
+        try {
+            await openAvatarCrop(file);
+        } catch (e) {
+            setMessage(message, e.message || '图片无法读取，请换一张试试', 'error');
+        } finally {
+            submitting = false;
+            $('avatar-btn').disabled = false;
+            $('avatar-reset').disabled = false;
+        }
+    });
+
+    $('avatar-selection').addEventListener('pointerdown', (event) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        if (!crop.img || cropUploading) return;
+        const p = cropPointerPos(event);
+        if (!p) return;
+        event.preventDefault();
+        crop.drag = { id: event.pointerId, mode: 'move', startX: p.x, startY: p.y, origX: crop.x, origY: crop.y };
+    });
+
+    $('avatar-crop-handle').addEventListener('pointerdown', (event) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        if (!crop.img || cropUploading) return;
+        const p = cropPointerPos(event);
+        if (!p) return;
+        event.preventDefault();
+        event.stopPropagation();
+        crop.drag = { id: event.pointerId, mode: 'resize', startX: p.x, startY: p.y, origSize: crop.size };
+    });
+
+    $('avatar-stage').addEventListener('pointerdown', (event) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        if (!crop.img || cropUploading) return;
+        const selection = $('avatar-selection');
+        if (event.target === selection || selection.contains(event.target)) return;
+        const p = cropPointerPos(event);
+        if (!p || p.x < 0 || p.y < 0 || p.x > crop.displayW || p.y > crop.displayH) return;
+        event.preventDefault();
+        crop.drag = {
+            id: event.pointerId,
+            mode: 'draw',
+            startX: p.x,
+            startY: p.y,
+            origX: crop.x,
+            origY: crop.y,
+            origSize: crop.size,
+            moved: false
+        };
+    });
+
+    window.addEventListener('pointermove', (event) => {
+        const drag = crop.drag;
+        if (!drag || drag.id !== event.pointerId || cropUploading) return;
+        const p = cropPointerPos(event);
+        if (!p) return;
+        event.preventDefault();
+        const maxSize = Math.min(crop.displayW, crop.displayH);
+        if (drag.mode === 'move') {
+            crop.x = Math.round(clamp(drag.origX + p.x - drag.startX, 0, crop.displayW - crop.size));
+            crop.y = Math.round(clamp(drag.origY + p.y - drag.startY, 0, crop.displayH - crop.size));
+        } else if (drag.mode === 'resize') {
+            const delta = Math.max(p.x - drag.startX, p.y - drag.startY);
+            const limit = Math.min(crop.displayW - crop.x, crop.displayH - crop.y);
+            crop.size = Math.round(clamp(drag.origSize + delta, cropMinSize(), Math.max(cropMinSize(), limit)));
+            crop.size = Math.min(crop.size, maxSize);
+        } else if (drag.mode === 'draw') {
+            if (!drag.moved) {
+                if (Math.hypot(p.x - drag.startX, p.y - drag.startY) < 6) return;
+                drag.moved = true;
+            }
+            const dx = p.x - drag.startX;
+            const dy = p.y - drag.startY;
+            const size = Math.round(clamp(Math.max(Math.abs(dx), Math.abs(dy), cropMinSize()), cropMinSize(), maxSize));
+            crop.size = size;
+            crop.x = Math.round(clamp(dx < 0 ? drag.startX - size : drag.startX, 0, crop.displayW - size));
+            crop.y = Math.round(clamp(dy < 0 ? drag.startY - size : drag.startY, 0, crop.displayH - size));
+        }
+        applyCropSelection();
+    }, { passive: false });
+
+    function endCropDrag(event) {
+        if (!crop.drag) return;
+        if (event === undefined || crop.drag.id === event.pointerId) crop.drag = null;
+    }
+    window.addEventListener('pointerup', endCropDrag);
+    window.addEventListener('pointercancel', endCropDrag);
+    window.addEventListener('blur', () => endCropDrag());
+
+    $('avatar-crop-cancel').addEventListener('click', () => {
+        if (cropUploading) return;
+        closeAvatarCrop();
+        if (user) $('avatar-btn').focus();
+    });
+
+    $('avatar-modal').addEventListener('pointerdown', (event) => {
+        if (event.target !== $('avatar-modal') || cropUploading) return;
+        closeAvatarCrop();
+        if (user) $('avatar-btn').focus();
+    });
+
+    window.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || $('avatar-modal').hidden || cropUploading) return;
+        closeAvatarCrop();
+        if (user) $('avatar-btn').focus();
+    });
+
+    window.addEventListener('resize', () => {
+        if (!$('avatar-modal').hidden) layoutCropStage(true);
+    });
+
+    $('avatar-crop-confirm').addEventListener('click', async () => {
+        if (cropUploading || !crop.img || submitting) return;
+        const message = $('avatar-crop-message');
+        setMessage(message, '', '');
+        cropUploading = true;
+        submitting = true;
+        $('avatar-crop-confirm').disabled = true;
+        $('avatar-crop-cancel').disabled = true;
+        $('avatar-btn').disabled = true;
+        $('avatar-reset').disabled = true;
+        const label = $('avatar-crop-confirm').textContent;
+        $('avatar-crop-confirm').textContent = '上传中…';
+        try {
+            const blob = await makeAvatarBlob();
+            const form = new FormData();
+            form.append('file', blob, 'avatar.png');
+            user = await sys('/auth/avatar', { method: 'POST', body: form });
+            closeAvatarCrop();
+            showMember();
+            setMessage($('avatar-message'), '头像已更新', 'ok');
+        } catch (e) {
+            setMessage(message, e.message || '头像更新失败，请重试', 'error');
+        } finally {
+            cropUploading = false;
+            submitting = false;
+            $('avatar-crop-confirm').disabled = false;
+            $('avatar-crop-cancel').disabled = false;
+            $('avatar-crop-confirm').textContent = label;
+            $('avatar-btn').disabled = false;
+            $('avatar-reset').disabled = false;
+            if ($('avatar-modal').hidden) $('avatar-btn').focus();
+        }
+    });
+
+    $('avatar-reset').addEventListener('click', async () => {
+        if (submitting || !user || !$('avatar-modal').hidden) return;
+        const message = $('avatar-message');
+        submitting = true;
+        $('avatar-btn').disabled = true;
+        $('avatar-reset').disabled = true;
+        setMessage(message, '', '');
+        try {
+            user = await sys('/auth/avatar', { method: 'DELETE' });
+            showMember();
+            setMessage(message, '已恢复默认头像', 'ok');
+        } catch (e) {
+            setMessage(message, e.message || '恢复默认头像失败，请重试', 'error');
+        } finally {
+            submitting = false;
+            $('avatar-btn').disabled = false;
+            $('avatar-reset').disabled = false;
         }
     });
 
